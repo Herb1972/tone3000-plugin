@@ -23,21 +23,16 @@ Doku liegt in NAM-GUI: `docs/tone3000-effekte-konzept.md` (Recherche),
   und müssten portiert werden — **noch nicht geprüft, wie viel.** Backup
   des Effektblock-Builds samt Presets/Einstellungen:
   `~/tone3000-backup-0.0.9-effect-blocks-2026-10-03/`.
-- `effect-blocks` — **Arbeit (Stand 0.0.9, nicht mehr installiert).** v0.0.9 + Effektblock-Vertrag
-  (`plugin/include/EffectBlock.h`: Parametertabelle, aus der Bridge,
-  Persistenz und UI alles ableiten) + sechs Effekte (Tremolo, Phaser,
-  Flanger, Chorus, Delay, Reverb; Baukasten `EffectDsp.h`). 167/167
-  DSP-Tests, UI lint/tsc/prettier/build grün. Zustandsformat Schema 2 (offizielles 0.0.9 verwirft solche
-  Zustände, nichts kaputt). Bleibt lokal, bis Upstream reagiert.
-- `fit-chain-tiles` → **PR #141**, `fit-gear-filter-row` → **PR #142**
-  (je ein Commit auf `upstream/main`); Effekt-Vorschlag → **Issue #143**.
-  Screenshots auf Fork-Branch `pr-assets`. Reaktionen:
-  `gh pr view 141 --repo tone-3000/tone3000-plugin --comments`.
-  **#143 (2026-09-19):** Thread driftet zu WASM-Modulen, Katalog-Kategorie
-  und Grey-Box-Format (Maintainer woodybury). Herbs Antwort: alles setzt
-  auf Tabellen-Vertrag + DSP-Bausteinen auf; Angebot „Vertrag + Tremolo"
-  als PR — **nur stellen, wenn der Maintainer es wünscht.** Verlauf und
-  Wortlaut: NAM-GUI `docs/tone3000-upstream-entwuerfe.md`.
+- `effect-blocks` — **Arbeit (Stand 0.0.9, nicht mehr installiert).**
+  Effektblock-Vertrag (`plugin/include/EffectBlock.h`: Parametertabelle,
+  aus der Bridge, Persistenz und UI alles ableiten) + sechs Effekte
+  (Tremolo, Phaser, Flanger, Chorus, Delay, Reverb; Baukasten
+  `EffectDsp.h`). 167/167 DSP-Tests. Zustandsformat Schema 2. Bleibt lokal.
+- `fit-chain-tiles` → **PR #141**, `fit-gear-filter-row` → **PR #142**,
+  Effekt-Vorschlag → **Issue #143** (Herbs Angebot „Vertrag + Tremolo" als
+  PR vom 2026-09-19 — **nur stellen, wenn der Maintainer es wünscht**).
+  Screenshots auf Fork-Branch `pr-assets`. Verlauf und Wortlaut: NAM-GUI
+  `docs/tone3000-upstream-entwuerfe.md`.
 - `v0.0.9-build` — reine 0.0.9 + CLAUDE.md (Rückweg). Backup der 0.0.8:
   `~/tone3000-backup-0.0.8-2026-09-15/`. `effekt-bloecke` — alt, v0.0.8.
 
