@@ -1,6 +1,6 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: aktiv · Stand: 2026-10-03 · offizielle v0.0.11 gebaut und installiert
+Status: pausiert · Stand: 2026-11-08 · offizielle v0.0.11 gebaut und installiert
 (native JUCE-UI, Webview entfernt); Effektblöcke hängen noch an 0.0.9,
 #141/#142 ohne Reaktion, PR-Angebot in #143 unbeantwortet
 
