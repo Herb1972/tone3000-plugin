@@ -1,8 +1,8 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: pausiert · Stand: 2026-11-08 · offizielle v0.0.11 gebaut und installiert
-(native JUCE-UI, Webview entfernt); Effektblöcke hängen noch an 0.0.9,
-#141/#142 ohne Reaktion, PR-Angebot in #143 unbeantwortet
+Status: aktiv · Stand: 2026-11-08 · offizielle v0.0.12 gebaut und installiert
+(native JUCE-UI); Effektblöcke hängen noch an 0.0.9, #141/#142 ohne Reaktion,
+PR-Angebot in #143 unbeantwortet
 
 **Kein eigenes Projekt**, sondern ein Klon von
 `github.com/tone-3000/tone3000-plugin` (MIT), Remote `upstream`. Fork
@@ -15,14 +15,14 @@ Doku liegt in NAM-GUI: `docs/tone3000-effekte-konzept.md` (Recherche),
 `docs/tone3000-upstream-entwuerfe.md` (eingereichte PR-/Issue-Texte).
 
 ## Branches
-- `v0.0.11-build` — **ausgecheckt, installiert** (2026-10-03 21:21): reine
-  v0.0.11 + CLAUDE.md. 238/238 DSP-Tests. Upstream hat die UI nach
-  `plugin/ui/` (JUCE/C++) umgezogen, `ui/` (React) und `plugin/webview/`
-  gibt es nicht mehr (lokal nur noch als ungetrackte Reste). Folge:
-  `effect-blocks` und die PRs #141/#142 bauen auf der alten Webview-UI auf
-  und müssten portiert werden — **noch nicht geprüft, wie viel.** Backup
-  des Effektblock-Builds samt Presets/Einstellungen:
-  `~/tone3000-backup-0.0.9-effect-blocks-2026-10-03/`.
+- `v0.0.12-build` — **ausgecheckt, installiert** (2026-11-08): v0.0.11-build
+  + Tag v0.0.12, 244/244 DSP-Tests. Nur Bugfixes (IR-CPU unabhängig von der
+  Host-Blockgröße #146, EQ bei Oversampling, Scrollen, CC-UI, Touch). Backup
+  der 0.0.11-Installation: `~/tone3000-backup-0.0.11-2026-11-08/`.
+- `v0.0.11-build` — v0.0.11 + CLAUDE.md (Rückweg). Seit 0.0.11 UI nativ in
+  `plugin/ui/`, `ui/` und `plugin/webview/` weg: `effect-blocks` und #141/#142
+  müssten portiert werden — **noch nicht geprüft, wie viel.** Backup des
+  Effektblock-Builds: `~/tone3000-backup-0.0.9-effect-blocks-2026-10-03/`.
 - `effect-blocks` — **Arbeit (Stand 0.0.9, nicht mehr installiert).**
   Effektblock-Vertrag (`plugin/include/EffectBlock.h`: Parametertabelle,
   aus der Bridge, Persistenz und UI alles ableiten) + sechs Effekte
@@ -36,13 +36,13 @@ Doku liegt in NAM-GUI: `docs/tone3000-effekte-konzept.md` (Recherche),
 - `v0.0.9-build` — reine 0.0.9 + CLAUDE.md (Rückweg). Backup der 0.0.8:
   `~/tone3000-backup-0.0.8-2026-09-15/`. `effekt-bloecke` — alt, v0.0.8.
 
-## Quickstart Build (Linux, v0.0.11, getestet 2026-10-03)
+## Quickstart Build (Linux, v0.0.12, getestet 2026-11-08)
 ```sh
 git submodule update --init --recursive
 cmake -B release-build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_TOOLCHAIN_FILE=cmake/linux-toolchain.cmake      # holt JUCE nach libs/
-cmake --build release-build -j8                           # ~7 min
-./release-build/test/DspTests_artefacts/Release/DspTests  # ~65 s
+cmake --build release-build -j8                           # ~5 min
+./release-build/test/DspTests_artefacts/Release/DspTests  # ~75 s
 ```
 Kein npm-Schritt mehr. `build/` enthält noch den alten Effektblock-Build
 (0.0.9); für `effect-blocks` gilt der Quickstart in dessen CLAUDE.md.
