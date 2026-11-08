@@ -1,40 +1,33 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: aktiv · Stand: 2026-11-08 · offizielle v0.0.12 gebaut und installiert
-(native JUCE-UI); Effektblöcke hängen noch an 0.0.9, #141/#142 ohne Reaktion,
-PR-Angebot in #143 unbeantwortet
+Status: aktiv · Stand: 2026-11-08 · v0.0.12 installiert, live nur mit Puffer 256
+
+## Richtung seit 2026-11-08
+Keine Effektblock-Entwicklung mehr (#141/#142 ohne Reaktion, #143
+unbeantwortet; vicaub schloss #208 am 07.10. zugunsten von #143). Ziel:
+aktuelles Upstream bauen, live stabil spielen. Drumherum eigene Projekte:
+`~/projekte/tone3000-watch` (Absturz-/Xrun-Wächter, Auto-Neustart,
+`--jack`, `--bericht`) und `~/projekte/tone3000-presets` (Top-20-Presets
+offline, `top20.py`). Stotter-Befund und englischer Issue-Entwurf: NAM-GUI
+`docs/tone3000-upstream-entwuerfe.md`.
 
 **Kein eigenes Projekt**, sondern ein Klon von
 `github.com/tone-3000/tone3000-plugin` (MIT), Remote `upstream`. Fork
 `github.com/Herb1972/tone3000-plugin` als Remote `fork` (nur PR-Branches,
-gh-Login Herb1972). Idee: eigene Effekt-Blöcke in der TONE3000-Kette, weil
-Modulation/Delay/Hall als NAM-Capture prinzipiell unmöglich sind.
-
-Doku liegt in NAM-GUI: `docs/tone3000-effekte-konzept.md` (Recherche),
-`docs/effekte-inventar.md` (60 Effekte, Regler, Lizenzen),
-`docs/tone3000-upstream-entwuerfe.md` (eingereichte PR-/Issue-Texte).
+gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
+`docs/tone3000-effekte-konzept.md`, `docs/effekte-inventar.md`.
 
 ## Branches
 - `v0.0.12-build` — **ausgecheckt, installiert** (2026-11-08): v0.0.11-build
   + Tag v0.0.12, 244/244 DSP-Tests. Nur Bugfixes (IR-CPU unabhängig von der
   Host-Blockgröße #146, EQ bei Oversampling, Scrollen, CC-UI, Touch). Backup
   der 0.0.11-Installation: `~/tone3000-backup-0.0.11-2026-11-08/`.
-- `v0.0.11-build` — v0.0.11 + CLAUDE.md (Rückweg). Seit 0.0.11 UI nativ in
-  `plugin/ui/`, `ui/` und `plugin/webview/` weg: `effect-blocks` und #141/#142
-  müssten portiert werden — **noch nicht geprüft, wie viel.** Backup des
-  Effektblock-Builds: `~/tone3000-backup-0.0.9-effect-blocks-2026-10-03/`.
-- `effect-blocks` — **Arbeit (Stand 0.0.9, nicht mehr installiert).**
-  Effektblock-Vertrag (`plugin/include/EffectBlock.h`: Parametertabelle,
-  aus der Bridge, Persistenz und UI alles ableiten) + sechs Effekte
-  (Tremolo, Phaser, Flanger, Chorus, Delay, Reverb; Baukasten
-  `EffectDsp.h`). 167/167 DSP-Tests. Zustandsformat Schema 2. Bleibt lokal.
-- `fit-chain-tiles` → **PR #141**, `fit-gear-filter-row` → **PR #142**,
-  Effekt-Vorschlag → **Issue #143** (Herbs Angebot „Vertrag + Tremolo" als
-  PR vom 2026-09-19 — **nur stellen, wenn der Maintainer es wünscht**).
-  Screenshots auf Fork-Branch `pr-assets`. Verlauf und Wortlaut: NAM-GUI
-  `docs/tone3000-upstream-entwuerfe.md`.
-- `v0.0.9-build` — reine 0.0.9 + CLAUDE.md (Rückweg). Backup der 0.0.8:
-  `~/tone3000-backup-0.0.8-2026-09-15/`. `effekt-bloecke` — alt, v0.0.8.
+- `v0.0.11-build`, `v0.0.9-build` — Rückwege (reine Version + CLAUDE.md).
+  Backups: `~/tone3000-backup-0.0.9-effect-blocks-2026-10-03/`,
+  `~/tone3000-backup-0.0.8-2026-09-15/`.
+- `effect-blocks` (0.0.9, Vertrag `EffectBlock.h` + sechs Effekte),
+  `effekt-bloecke` (0.0.8), `fit-chain-tiles` (#141), `fit-gear-filter-row`
+  (#142): **ruhen, Branches bleiben.** Verlauf: NAM-GUI-Entwürfe-Doku.
 
 ## Quickstart Build (Linux, v0.0.12, getestet 2026-11-08)
 ```sh
@@ -54,13 +47,19 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
 `~/.config/TONE3000/Presets/Factory/`. Braucht `libjack-jackd2-dev` (JACK-Backend seit v0.0.8).
 
 ## Blocker
-- **Publishable Key** steht seit v0.0.11 in `.env` im Wurzelverzeichnis
-  (`T3K_PUBLISHABLE_KEY`, gitignored, nie committen; wird beim
-  CMake-Configure eingelesen). `ui/.env` (`VITE_…`) gilt nur für 0.0.9.
-- **Doppelte Werks-Presets:** In `Presets/Factory/` liegen noch sieben alte
-  Dateien mit Hex-Namen aus 0.0.9; das Log meldet „Duplicate preset id".
-  Harmlos; löschen nur nach Herbs Ok (im Backup enthalten).
-- Der WebKit/NVIDIA-Blocker ist mit der nativen UI hinfällig.
+- **Puffer 256 nötig** (ca. 11 ms statt 6 ms): Bei 128 hängt der Eingang
+  nach einem Xrun, weil JUCEs ALSA-Thread unter Linux ohne Echtzeit läuft,
+  die DSP-Worker SCHED_RR 99 > Limit 95 anfordern und die Xrun-Erholung nie
+  anläuft. Governor `powersave` verstärkt es vermutlich.
+- **Presets nicht installiert:** `top20.py --install` verschiebt Herbs drei
+  eigene Presets in der MIDI-Nummerierung; erst nach Herbs Ok.
+- **Doppelte Werks-Presets:** sieben alte Hex-Dateien aus 0.0.9 in
+  `Presets/Factory/` („Duplicate preset id", harmlos); löschen nach Herbs Ok.
+- **Publishable Key** in `.env` im Wurzelverzeichnis (`T3K_PUBLISHABLE_KEY`,
+  gitignored, nie committen; wird beim CMake-Configure eingelesen).
+- `./script/validate-plugin.sh` läuft nicht: Validatoren (pluginval etc.)
+  fehlen (sucht PATH oder `build/tools/`); installieren oder auf
+  `release-build/` umstellen.
 
 ## Arbeitsregel: so bauen, als ginge es upstream
 - **Sprache:** Code, Kommentare, Commits, PR-Texte Englisch (Ausnahme zur
@@ -77,23 +76,9 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
 - **Upstream-Klima:** keine KI-Regel, werkzeuggestützte PRs werden gemergt;
   Maintainer kürzt Umfang, größere UI-Ideen gehen über seinen Designer.
 
-## Effektblöcke: Bedienung und offene Punkte
-- Plus-Kachel → Rechtsklick → „Add <Effekt>". Neuer Effekt = Klasse nach
-  `Tremolo.h` + Eintrag in `EffectBlock.cpp`; kein UI-Code.
-- Delay/Reverb geben nur den Nachhall aus, starten bei 35 %/30 % Mix
-  (`defaultMix()`); Wiedereinschalten setzt Effekte zurück (`requestReset`).
-- Vorgemerkt (Herbs Idee): Effekte als eigene Pille im Tone-Browser statt
-  nur Rechtsklick; nicht im ersten PR, erst nach Antwort im Thread
-  einbringen (Begründung + Satz: NAM-GUI-Entwürfe-Doku).
-- Offen: EQ-Editor auf der Effektkarte; Auswahlregler (Wellenform,
-  Tempo-Sync) fehlen dem generischen UI; Regler-Bereiche nach Gehör.
-
 ## Nächste Schritte
-1. Herb probiert v0.0.11 aus (Pitch Shift, native Suche, Dual Mono, Gate).
-2. Prüfen, was die native UI für `effect-blocks` bedeutet: DSP-Vertrag
-   (`EffectBlock.h`) auf v0.0.11 rebasen, generische Regler-Karte in
-   `plugin/ui/` neu bauen; erst nach Rückfrage bei Herb anfangen.
-3. #143 beobachten (2026-10-03: vicaub schlägt VST/AU-Hosting vor, #208;
-   woodybury verlinkte am 21.09. DaisySP). PR nur stellen, wenn der
-   Maintainer es wünscht. #141/#142: prüfen, ob sie gegen die native UI
-   noch sinnvoll sind, sonst schließen.
+1. Governor-Test: Puffer 128 mit `performance` statt `powersave`.
+2. JACK-Modus testen (`tone3000-watch --jack`, Standalone über `pw-jack`).
+3. Danach Issue aus der NAM-GUI-Entwürfe-Doku posten (englisch).
+4. Presets installieren (`tone3000-presets/top20.py --install`) nach Ok.
+5. #141/#142 schließen (gegen die native UI hinfällig); #143 ruhen lassen.
