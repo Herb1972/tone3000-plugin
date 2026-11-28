@@ -35,7 +35,11 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
   bleibt 128). Build in `recover-build/`, 244/244 Tests. Liegt **neben**
   der Installation: `~/.local/bin/TONE3000-entstoert`, Starter „TONE3000
   (entstört)". Erholungen stehen als `[ALSA] stream stalled` im App-Log.
-  Live-Test durch Herb steht aus; danach ggf. als normale Installation.
+  **Herb startet seit 2026-11-28 diese Version aus der Leiste.** Bei jedem
+  Update: Patch auf die neue Version mitnehmen (Commit `931af3d`), wieder
+  nach `~/.local/bin/TONE3000-entstoert` installieren, Starter
+  `tone3000-entstoert.desktop` erhalten. Beleg, dass die Erholung bei
+  einem echten Hänger greift, fehlt noch (0 Logzeilen am 28.11.).
 
 ## Quickstart Build (Linux, v0.0.12, getestet 2026-11-08)
 ```sh
