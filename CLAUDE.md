@@ -71,9 +71,7 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
   `Presets/Factory/` („Duplicate preset id", harmlos); löschen nach Herbs Ok.
 - **Publishable Key** in `.env` im Wurzelverzeichnis (`T3K_PUBLISHABLE_KEY`,
   gitignored, nie committen; wird beim CMake-Configure eingelesen).
-- `./script/validate-plugin.sh` läuft nicht: Validatoren (pluginval etc.)
-  fehlen (sucht PATH oder `build/tools/`); installieren oder auf
-  `release-build/` umstellen.
+- `./script/validate-plugin.sh` läuft nicht: Validatoren (pluginval etc.) fehlen.
 
 ## Arbeitsregel: so bauen, als ginge es upstream
 - **Sprache:** Code, Kommentare, Commits, PR-Texte Englisch (Ausnahme zur
@@ -91,10 +89,8 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
   Maintainer kürzt Umfang, größere UI-Ideen gehen über seinen Designer.
 
 ## Upstream-Stand (geprüft 2026-11-28)
-Kein Release nach v0.0.12; `upstream/main` 53 Commits weiter (iOS, Konto-Menü,
-Tuner-Mute, kleine Fixes), nichts am Puffer-Blocker. Entscheidung Herb: bei
-v0.0.12 bleiben, auf v0.0.13 warten, keinen Zwischenstand einspielen.
-Beobachten: Issue #246 (Xruns unter 256 mit Reverb), PR #310 (offen).
+Kein Release nach v0.0.12, `main` 53 Commits weiter (iOS, UI, Kleinkram).
+Herb: auf v0.0.13 warten. Beobachten: #246 (Xruns unter 256), PR #310.
 
 ## Nächste Schritte
 1. Beim nächsten Aussetzer App-Log auf `[ALSA] stream stalled` prüfen;
