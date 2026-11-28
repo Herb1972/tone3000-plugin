@@ -507,6 +507,58 @@ if (EXISTS "${_juce_alsa_cpp}")
     endif()
 endif()
 
+# T3K_ALSA_STALL_RECOVER (local, not upstream): the sw params set
+# stop_threshold = boundary, so an xrun never puts the PCM into the XRUN
+# state and none of the snd_pcm_recover() paths run. Through the PipeWire
+# ALSA plugin a single late wakeup at a small buffer (128) then leaves the
+# duplex stream wedged: the playback poll stops waking, and the loop only
+# advances one block per snd_pcm_wait timeout (audible as stutter until the
+# app is restarted). Treat that timeout as the xrun it is: drop and
+# re-prepare both streams, pre-fill the output as open() does and carry on
+# at the same buffer size. The timeout shrinks from 2000 to 500 ms so the
+# gap stays short; a healthy stream wakes every period (a few ms).
+if (EXISTS "${_juce_alsa_cpp}")
+    file(READ "${_juce_alsa_cpp}" _juce_alsa_src)
+    if (NOT _juce_alsa_src MATCHES "T3K_ALSA_STALL_RECOVER")
+        set(_juce_alsa_old
+[=[                JUCE_ALSA_FAILED (snd_pcm_wait (outputDevice->handle, 2000));]=])
+        set(_juce_alsa_new
+[=[                // T3K_ALSA_STALL_RECOVER: a timeout here means the duplex
+                // stream is wedged after an unreported xrun; restart both
+                // ends instead of limping on one block per timeout.
+                const auto t3kWaitResult = snd_pcm_wait (outputDevice->handle, 500);
+
+                if (threadShouldExit())
+                    break;
+
+                if (t3kWaitResult == 0 && inputDevice != nullptr && inputDevice->handle != nullptr)
+                {
+                    snd_pcm_drop (inputDevice->handle);
+                    snd_pcm_drop (outputDevice->handle);
+                    snd_pcm_prepare (inputDevice->handle);
+                    snd_pcm_prepare (outputDevice->handle);
+
+                    AudioBuffer<float> t3kSilence (outputChannelBuffer.getNumChannels(), outputLatency);
+                    t3kSilence.clear();
+                    outputDevice->writeToOutputDevice (t3kSilence, outputLatency);
+
+                    outputDevice->underrunCount++;
+                    Logger::writeToLog ("[ALSA] stream stalled, restarted (T3K_ALSA_STALL_RECOVER), total xruns: "
+                                        + String (getXRunCount()));
+                    continue;
+                }]=])
+        string(REPLACE "${_juce_alsa_old}" "${_juce_alsa_new}" _juce_alsa_src "${_juce_alsa_src}")
+        if (NOT _juce_alsa_src MATCHES "T3K_ALSA_STALL_RECOVER")
+            message(FATAL_ERROR
+                "T3K_ALSA_STALL_RECOVER: failed to patch ${_juce_alsa_cpp}. "
+                "The JUCE source layout likely changed in this version. Update the patch "
+                "anchors in CMakeLists.txt.")
+        endif()
+        file(WRITE "${_juce_alsa_cpp}" "${_juce_alsa_src}")
+        message(STATUS "Patched JUCE ALSAThread: restart a stalled duplex stream instead of stuttering")
+    endif()
+endif()
+
 # T3K_CALLBACK_ENFORCER_NULL_SAFE: CallbackMaxSizeEnforcer sizes its stored
 # channel vectors from the device's active-channel bitsets in
 # audioDeviceAboutToStart, but only fills in the number of channels the
