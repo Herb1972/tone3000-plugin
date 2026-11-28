@@ -1,6 +1,6 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: aktiv · Stand: 2026-11-28 · v0.0.12 installiert, live nur mit Puffer 256
+Status: aktiv · Stand: 2026-11-28 · v0.0.12 + Stall-Recover-Patch als „entstört“ im Einsatz, Puffer 128
 
 ## Richtung seit 2026-11-08
 Keine Effektblock-Entwicklung mehr (#141/#142 ohne Reaktion, #143
@@ -28,18 +28,13 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 - `effect-blocks` (0.0.9, Vertrag `EffectBlock.h` + sechs Effekte),
   `effekt-bloecke` (0.0.8), `fit-chain-tiles` (#141), `fit-gear-filter-row`
   (#142): **ruhen, Branches bleiben.** Verlauf: NAM-GUI-Entwürfe-Doku.
-
-- `v0.0.12-stall-recover` — **ausgecheckt, Testversion** (2026-11-28):
-  v0.0.12-build + lokaler JUCE-Patch `T3K_ALSA_STALL_RECOVER` (hängenden
-  ALSA-Duplex-Stream nach 500 ms neu aufsetzen statt stottern, Puffer
-  bleibt 128). Build in `recover-build/`, 244/244 Tests. Liegt **neben**
-  der Installation: `~/.local/bin/TONE3000-entstoert`, Starter „TONE3000
-  (entstört)". Erholungen stehen als `[ALSA] stream stalled` im App-Log.
-  **Herb startet seit 2026-11-28 diese Version aus der Leiste.** Bei jedem
-  Update: Patch auf die neue Version mitnehmen (Commit `931af3d`), wieder
-  nach `~/.local/bin/TONE3000-entstoert` installieren, Starter
-  `tone3000-entstoert.desktop` erhalten. Beleg, dass die Erholung bei
-  einem echten Hänger greift, fehlt noch (0 Logzeilen am 28.11.).
+- `v0.0.12-stall-recover` — **ausgecheckt, Herbs Starter** (Leiste, seit
+  2026-11-28): v0.0.12-build + lokaler JUCE-Patch `T3K_ALSA_STALL_RECOVER`
+  in `CMakeLists.txt` (Commit `931af3d`): hängenden ALSA-Duplex-Stream nach
+  500 ms neu aufsetzen, Puffer bleibt 128. Build `recover-build/`, 244/244.
+  Installiert als `~/.local/bin/TONE3000-entstoert`, Starter
+  `tone3000-entstoert.desktop`; normales `TONE3000` bleibt Rückweg.
+  **Bei jedem Update Patch mitnehmen und wieder so installieren.**
 
 ## Quickstart Build (Linux, v0.0.12, getestet 2026-11-08)
 ```sh
@@ -59,16 +54,17 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
 `~/.config/TONE3000/Presets/Factory/`. Braucht `libjack-jackd2-dev` (JACK-Backend seit v0.0.8).
 
 ## Blocker
-- **Puffer 256 nötig** (ca. 11 ms statt 6 ms): Bei 128 hängt der Eingang
-  nach einem Xrun, weil JUCEs ALSA-Thread unter Linux ohne Echtzeit läuft,
-  die DSP-Worker SCHED_RR 99 > Limit 95 anfordern und die Xrun-Erholung nie
-  anläuft. Governor `powersave` verstärkt es vermutlich.
-- **Hänger 2026-11-28 (P720):** App lief mit **Puffer 128** (in
-  `TONE3000.settings` gespeichert, alle letzten `prepareToPlay` = 128), also
-  der Blocker oben. Erst fiel es beim Kodi-Kanalwechsel auf (Kodi öffnet
-  seine Senke neu), dann ohne Kodi-Ereignis mit Stereo-Preset und langen
-  Hall-IRs (5,8 s / 7,6 s; vgl. #246). `xruns.csv` blieb leer: der Wächter
-  sieht diese Xruns nicht. Kodi als Auslöser unbelegt.
+- **Hänger bei Puffer 128** (256 ist Herb beim Rhythmusspiel zu träge):
+  nach einem Xrun erholt sich JUCEs ALSA-Schleife nicht (kein Echtzeit-
+  Thread, `stop_threshold = boundary`), Stottern im 2-s-Takt. Am 28.11.
+  mehrfach aufgetreten (Kodi-Kanalwechsel, Stereo-Preset mit langen
+  Hall-IRs; Auslöser unbelegt). Gegenmittel seit 28.11.: Patch (oben) und
+  Energieprofil „Leistung" (`powerprofilesctl set performance`, P720:
+  Audio-Thread 35 % → 21 % eines Kerns). Seither kein Hänger, aber auch
+  **kein Beleg, dass der Patch greift** (0 Zeilen `[ALSA] stream stalled`
+  im App-Log; ungeprüft, ob JUCE-Logger dort überhaupt landet).
+- **JACK-Modus:** Versuch am 28.11. brachte keine JACK-Ports, App blieb
+  auf ALSA; was Herb sah, ist ungeklärt. Liegt.
 - **Presets nicht installiert:** `top20.py --install` verschiebt Herbs drei
   eigene Presets in der MIDI-Nummerierung; erst nach Herbs Ok.
 - **Doppelte Werks-Presets:** sieben alte Hex-Dateien aus 0.0.9 in
@@ -101,8 +97,9 @@ v0.0.12 bleiben, auf v0.0.13 warten, keinen Zwischenstand einspielen.
 Beobachten: Issue #246 (Xruns unter 256 mit Reverb), PR #310 (offen).
 
 ## Nächste Schritte
-1. Governor-Test: Puffer 128 mit `performance` statt `powersave`.
-2. JACK-Modus testen (`tone3000-watch --jack`, Standalone über `pw-jack`).
-3. Danach Issue aus der NAM-GUI-Entwürfe-Doku posten (englisch).
-4. Presets installieren (`tone3000-presets/top20.py --install`) nach Ok.
-5. #141/#142 schließen (gegen die native UI hinfällig); #143 ruhen lassen.
+1. Beim nächsten Aussetzer App-Log auf `[ALSA] stream stalled` prüfen;
+   fehlt die Zeile trotz Erholung, Logger-Weg klären.
+2. Hält der Patch: Issue-Entwurf (NAM-GUI-Doku) um Patch und Messung
+   ergänzen, mit Herbs Ok posten.
+3. Presets installieren (`tone3000-presets/top20.py --install`) nach Ok.
+4. #141/#142 schließen (gegen die native UI hinfällig); #143 ruhen lassen.
