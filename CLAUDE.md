@@ -10,7 +10,6 @@ aktuelles Upstream bauen, live stabil spielen. Drumherum eigene Projekte:
 `--jack`, `--bericht`) und `~/projekte/tone3000-presets` (Top-20-Presets
 offline, `top20.py`). Stotter-Befund und englischer Issue-Entwurf: NAM-GUI
 `docs/tone3000-upstream-entwuerfe.md`.
-
 **Kein eigenes Projekt**, sondern ein Klon von
 `github.com/tone-3000/tone3000-plugin` (MIT), Remote `upstream`. Fork
 `github.com/Herb1972/tone3000-plugin` als Remote `fork` (nur PR-Branches,
