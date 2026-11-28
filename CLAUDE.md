@@ -18,7 +18,7 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 `docs/tone3000-effekte-konzept.md`, `docs/effekte-inventar.md`.
 
 ## Branches
-- `v0.0.12-build` — **ausgecheckt, installiert** (2026-11-08): v0.0.11-build
+- `v0.0.12-build` — **installiert** (2026-11-08): v0.0.11-build
   + Tag v0.0.12, 244/244 DSP-Tests. Nur Bugfixes (IR-CPU unabhängig von der
   Host-Blockgröße #146, EQ bei Oversampling, Scrollen, CC-UI, Touch). Backup
   der 0.0.11-Installation: `~/tone3000-backup-0.0.11-2026-11-08/`.
@@ -28,6 +28,14 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 - `effect-blocks` (0.0.9, Vertrag `EffectBlock.h` + sechs Effekte),
   `effekt-bloecke` (0.0.8), `fit-chain-tiles` (#141), `fit-gear-filter-row`
   (#142): **ruhen, Branches bleiben.** Verlauf: NAM-GUI-Entwürfe-Doku.
+
+- `v0.0.12-stall-recover` — **ausgecheckt, Testversion** (2026-11-28):
+  v0.0.12-build + lokaler JUCE-Patch `T3K_ALSA_STALL_RECOVER` (hängenden
+  ALSA-Duplex-Stream nach 500 ms neu aufsetzen statt stottern, Puffer
+  bleibt 128). Build in `recover-build/`, 244/244 Tests. Liegt **neben**
+  der Installation: `~/.local/bin/TONE3000-entstoert`, Starter „TONE3000
+  (entstört)". Erholungen stehen als `[ALSA] stream stalled` im App-Log.
+  Live-Test durch Herb steht aus; danach ggf. als normale Installation.
 
 ## Quickstart Build (Linux, v0.0.12, getestet 2026-11-08)
 ```sh
