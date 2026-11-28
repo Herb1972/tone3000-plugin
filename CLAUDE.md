@@ -1,6 +1,6 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: aktiv · Stand: 2026-11-08 · v0.0.12 installiert, live nur mit Puffer 256
+Status: aktiv · Stand: 2026-11-28 · v0.0.12 installiert, live nur mit Puffer 256
 
 ## Richtung seit 2026-11-08
 Keine Effektblock-Entwicklung mehr (#141/#142 ohne Reaktion, #143
@@ -75,6 +75,12 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
   `kStateSchemaVersion`.
 - **Upstream-Klima:** keine KI-Regel, werkzeuggestützte PRs werden gemergt;
   Maintainer kürzt Umfang, größere UI-Ideen gehen über seinen Designer.
+
+## Upstream-Stand (geprüft 2026-11-28)
+Kein Release nach v0.0.12; `upstream/main` 53 Commits weiter (iOS, Konto-Menü,
+Tuner-Mute, kleine Fixes), nichts am Puffer-Blocker. Entscheidung Herb: bei
+v0.0.12 bleiben, auf v0.0.13 warten, keinen Zwischenstand einspielen.
+Beobachten: Issue #246 (Xruns unter 256 mit Reverb), PR #310 (offen).
 
 ## Nächste Schritte
 1. Governor-Test: Puffer 128 mit `performance` statt `powersave`.
