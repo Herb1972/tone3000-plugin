@@ -51,11 +51,12 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
   nach einem Xrun, weil JUCEs ALSA-Thread unter Linux ohne Echtzeit läuft,
   die DSP-Worker SCHED_RR 99 > Limit 95 anfordern und die Xrun-Erholung nie
   anläuft. Governor `powersave` verstärkt es vermutlich.
-- **Auslöser Kodi-Kanalwechsel** (P720, 2026-11-28): Kodi (Flatpak, ALSA
-  `default` → PipeWire) öffnet bei jedem Kanalwechsel seine Senke neu
-  (kodi.log 21:05–21:09), danach hängt TONE3000 wie oben. Ohne Wächter
-  gestartet, daher keine Xrun-Daten. Abhilfe-Kandidaten: Kodi
-  Ausgabekonfiguration „Fest", JACK-Modus.
+- **Hänger 2026-11-28 (P720):** App lief mit **Puffer 128** (in
+  `TONE3000.settings` gespeichert, alle letzten `prepareToPlay` = 128), also
+  der Blocker oben. Erst fiel es beim Kodi-Kanalwechsel auf (Kodi öffnet
+  seine Senke neu), dann ohne Kodi-Ereignis mit Stereo-Preset und langen
+  Hall-IRs (5,8 s / 7,6 s; vgl. #246). `xruns.csv` blieb leer: der Wächter
+  sieht diese Xruns nicht. Kodi als Auslöser unbelegt.
 - **Presets nicht installiert:** `top20.py --install` verschiebt Herbs drei
   eigene Presets in der MIDI-Nummerierung; erst nach Herbs Ok.
 - **Doppelte Werks-Presets:** sieben alte Hex-Dateien aus 0.0.9 in
