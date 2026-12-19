@@ -24,6 +24,7 @@ TONE3000-CERTS/
 notes/
 build-ui/
 build-ui-release/
+build-ui-linux/
 
 # Abhaengigkeiten und gebaute Web-UI (ui/.env ist durch .env schon abgedeckt)
 node_modules/
