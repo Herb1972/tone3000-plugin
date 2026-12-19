@@ -25,13 +25,8 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
   (einzeln 5 von 6 ok). VST3/LV2/CLAP, Werks-Presets, P500: noch 0.0.12.
   JUCE-Quellen für 0.0.12 liegen in `libs-0.0.12/` (für Rückbau zurückbenennen).
   Sicherung Konfig + alter Starter: `~/tone3000-backup-0.0.12-2026-12-19/`.
-- `v0.0.12-build` — **installiert** (2026-11-08): v0.0.11-build
-  + Tag v0.0.12, 244/244 DSP-Tests. Nur Bugfixes (IR-CPU unabhängig von der
-  Host-Blockgröße #146, EQ bei Oversampling, Scrollen, CC-UI, Touch). Backup
-  der 0.0.11-Installation: `~/tone3000-backup-0.0.11-2026-11-08/`.
-- `v0.0.11-build`, `v0.0.9-build` — Rückwege (reine Version + CLAUDE.md).
-  Backups: `~/tone3000-backup-0.0.9-effect-blocks-2026-10-03/`,
-  `~/tone3000-backup-0.0.8-2026-09-15/`.
+- `v0.0.12-build`, `v0.0.11-build`, `v0.0.9-build` — Rückwege (reine Version
+  + CLAUDE.md). Backups der Installationen: `~/tone3000-backup-*`.
 - `effect-blocks` (0.0.9, Vertrag `EffectBlock.h` + sechs Effekte),
   `effekt-bloecke` (0.0.8), `fit-chain-tiles` (#141), `fit-gear-filter-row`
   (#142): **ruhen, Branches bleiben.** Verlauf: NAM-GUI-Entwürfe-Doku.
@@ -73,8 +68,7 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
   ausgelesen 2026-12-19): 9 Neustarts am 28.11., 60 am 07.12., danach keine;
   beide Male war ein Preset-Wechsel der letzte Log-Eintrag davor. Auslöser
   offen. Die Log-Zeilen selbst sind weg (von DspTests verdrängt).
-- **JACK-Modus:** Versuch am 28.11. brachte keine JACK-Ports, App blieb
-  auf ALSA; was Herb sah, ist ungeklärt. Liegt.
+- **JACK-Modus:** am 28.11. keine JACK-Ports, App blieb auf ALSA. Liegt.
 - **Presets nicht installiert:** `top20.py --install` verschiebt Herbs drei
   eigene Presets in der MIDI-Nummerierung; erst nach Herbs Ok.
 - **Doppelte Werks-Presets:** sieben alte Hex-Dateien aus 0.0.9 in
