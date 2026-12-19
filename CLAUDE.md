@@ -1,6 +1,6 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: aktiv · Stand: 2026-12-20 · Herbs Starter: v0.0.14 + Stall-Recover; Pedal-Version (`v0.0.14-pedale`) zum Testen installiert
+Status: aktiv · Stand: 2026-12-20 · Herbs Starter in der Leiste: `v0.0.14-pedale`, Puffer 128
 
 ## Richtung seit 2026-11-08
 **Seit 2026-12-19 wieder Effekte, nur für Herb** (kein Upstream, kein
@@ -19,19 +19,19 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 `docs/tone3000-effekte-konzept.md`, `docs/effekte-inventar.md`.
 
 ## Branches
-- `v0.0.14-pedale` — **ausgecheckt, Testversion**: `v0.0.14-stall-recover` +
+- `v0.0.14-pedale` — **ausgecheckt, Herbs Starter** (Leiste, seit 2026-12-20): `v0.0.14-stall-recover` +
   Pedal-Blöcke (Format `jsfx`, gerechnet von ysfx v0.0.47). Kern:
   `PedalEngine`, `ui/model/PedalControl`, `PedalPanel`, `PedalFace`,
   `PedalShelf`; in Upstream-Dateien nur Haken. Installiert als
-  `~/.local/bin/TONE3000-pedale` (Menü „TONE3000 (Pedale, Test)"), Pedale in
+  `~/.local/bin/TONE3000-entstoert`, Pedale in
   `~/.config/TONE3000/Pedals/`. Sicherung: `~/tone3000-backup-vor-pedalen-2026-12-20/`.
   Referenz für den Nulltest: `test/reference/effects/`.
   Bei Upstream-Updates diesen Branch mitziehen, danach `DspTests` und
   `UiTestbed --selftest` (`-DT3K_BUILD_UI_TESTBED=ON`, unter `xvfb-run`).
-- `v0.0.14-stall-recover` — **Herbs Starter** (Leiste, seit 2026-12-19): Tag
+- `v0.0.14-stall-recover` — Rückweg (Starter 2026-12-19), Tag
   v0.0.14 + `T3K_ALSA_STALL_RECOVER` (passt unverändert auf JUCE 9.0.7;
   `T3K_ALSA_CLOSE_STUCK_TIMEOUT` steckt jetzt in JUCE). Build `build-0.0.14/`,
-  installiert als `~/.local/bin/TONE3000-entstoert` (`tone3000-entstoert.desktop`).
+  liegt als `~/.local/bin/TONE3000-entstoert-0.0.14`.
   Tests 375/376; `ChainMergeTest.SetAndClearUnderSignalNeverClick` schwankt
   (einzeln 5 von 6 ok). VST3/LV2/CLAP, Werks-Presets, P500: noch 0.0.12.
   JUCE-Quellen für 0.0.12 liegen in `libs-0.0.12/` (für Rückbau zurückbenennen).
@@ -109,7 +109,7 @@ schnellere A2-Engine, lückenloser Preset-Wechsel, Preset-ZIP-Sicherung.
 
 ## Nächste Schritte
 0. Herb testet die Pedal-Version (Klang, Regelbereiche, Puffer 128). Nach Ok:
-   Leisten-Icon umstellen, Plugins für Reaper bauen, P500.
+   Plugins für Reaper bauen, P500.
 1. Herb spielt 0.0.14 (Puffer 128, Hall-Presets, Preset-Wechsel); danach
    `grep "stream stalled" ~/.config/TONE3000/TONE3000.log` (nicht `stall`: trifft „installed"). Gut:
    Plugins nachziehen, dann P500 (wartet auf Herb).
