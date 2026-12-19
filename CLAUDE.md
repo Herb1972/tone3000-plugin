@@ -1,6 +1,6 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: aktiv · Stand: 2026-11-28 · v0.0.12 + Stall-Recover-Patch als „entstört“ im Einsatz, Puffer 128
+Status: aktiv · Stand: 2026-12-19 · v0.0.14 + Stall-Recover-Patch gebaut, liegt zum Test neben dem Starter (0.0.12)
 
 ## Richtung seit 2026-11-08
 Keine Effektblock-Entwicklung mehr (#141/#142 ohne Reaktion, #143
@@ -17,6 +17,14 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 `docs/tone3000-effekte-konzept.md`, `docs/effekte-inventar.md`.
 
 ## Branches
+- `v0.0.14-stall-recover` — **ausgecheckt, im Test** (seit 2026-12-19): Tag
+  v0.0.14 + `T3K_ALSA_STALL_RECOVER` (passt unverändert auf JUCE 9.0.7;
+  `T3K_ALSA_CLOSE_STUCK_TIMEOUT` steckt jetzt in JUCE). Build `build-0.0.14/`,
+  installiert als `~/.local/bin/TONE3000-entstoert-0.0.14` mit eigenem Starter.
+  Tests 375/376; `ChainMergeTest.SetAndClearUnderSignalNeverClick` schwankt
+  (einzeln 5 von 6 ok). VST3/LV2/CLAP, Werks-Presets, P500: noch 0.0.12.
+  JUCE-Quellen für 0.0.12 liegen in `libs-0.0.12/` (für Rückbau zurückbenennen).
+  Sicherung Konfig + alter Starter: `~/tone3000-backup-0.0.12-2026-12-19/`.
 - `v0.0.12-build` — **installiert** (2026-11-08): v0.0.11-build
   + Tag v0.0.12, 244/244 DSP-Tests. Nur Bugfixes (IR-CPU unabhängig von der
   Host-Blockgröße #146, EQ bei Oversampling, Scrollen, CC-UI, Touch). Backup
@@ -27,7 +35,7 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 - `effect-blocks` (0.0.9, Vertrag `EffectBlock.h` + sechs Effekte),
   `effekt-bloecke` (0.0.8), `fit-chain-tiles` (#141), `fit-gear-filter-row`
   (#142): **ruhen, Branches bleiben.** Verlauf: NAM-GUI-Entwürfe-Doku.
-- `v0.0.12-stall-recover` — **ausgecheckt, Herbs Starter** (Leiste, seit
+- `v0.0.12-stall-recover` — **Herbs Starter** (Leiste, seit
   2026-11-28): v0.0.12-build + lokaler JUCE-Patch `T3K_ALSA_STALL_RECOVER`
   in `CMakeLists.txt` (Commit `931af3d`): hängenden ALSA-Duplex-Stream nach
   500 ms neu aufsetzen, Puffer bleibt 128. Build `recover-build/`, 244/244.
@@ -41,7 +49,9 @@ git submodule update --init --recursive
 cmake -B release-build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_TOOLCHAIN_FILE=cmake/linux-toolchain.cmake      # holt JUCE nach libs/
 cmake --build release-build -j8                           # ~5 min
-./release-build/test/DspTests_artefacts/Release/DspTests  # ~75 s
+./release-build/test/DspTests_artefacts/Release/DspTests  # ~95 s
+# Tests mit XDG_CONFIG_HOME=<leerer Ordner> starten: sie schreiben sonst in
+# Herbs LocalModels/ (das App-Log liegt evtl. trotzdem in ~/.config/TONE3000)
 ```
 Kein npm-Schritt mehr. `build/` enthält noch den alten Effektblock-Build
 (0.0.9); für `effect-blocks` gilt der Quickstart in dessen CLAUDE.md.
@@ -59,9 +69,10 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
   mehrfach aufgetreten (Kodi-Kanalwechsel, Stereo-Preset mit langen
   Hall-IRs; Auslöser unbelegt). Gegenmittel seit 28.11.: Patch (oben) und
   Energieprofil „Leistung" (`powerprofilesctl set performance`, P720:
-  Audio-Thread 35 % → 21 % eines Kerns). Seither kein Hänger, aber auch
-  **kein Beleg, dass der Patch greift** (0 Zeilen `[ALSA] stream stalled`
-  im App-Log; ungeprüft, ob JUCE-Logger dort überhaupt landet).
+  Audio-Thread 35 % → 21 % eines Kerns). **Patch greift** (App-Log,
+  ausgelesen 2026-12-19): 9 Neustarts am 28.11., 60 am 07.12., danach keine;
+  beide Male war ein Preset-Wechsel der letzte Log-Eintrag davor. Auslöser
+  offen. Die Log-Zeilen selbst sind weg (von DspTests verdrängt).
 - **JACK-Modus:** Versuch am 28.11. brachte keine JACK-Ports, App blieb
   auf ALSA; was Herb sah, ist ungeklärt. Liegt.
 - **Presets nicht installiert:** `top20.py --install` verschiebt Herbs drei
@@ -87,13 +98,14 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
 - **Upstream-Klima:** keine KI-Regel, werkzeuggestützte PRs werden gemergt;
   Maintainer kürzt Umfang, größere UI-Ideen gehen über seinen Designer.
 
-## Upstream-Stand (geprüft 2026-11-28)
-Kein Release nach v0.0.12, `main` 53 Commits weiter (iOS, UI, Kleinkram).
-Herb: auf v0.0.13 warten. Beobachten: #246 (Xruns unter 256), PR #310.
+## Upstream-Stand (geprüft 2026-12-19)
+v0.0.14 vom 15.12.: Hallfahnen im eigenen Thread (#310/#321, schloss #246),
+schnellere A2-Engine, lückenloser Preset-Wechsel, Preset-ZIP-Sicherung.
 
 ## Nächste Schritte
-1. Beim nächsten Aussetzer App-Log auf `[ALSA] stream stalled` prüfen;
-   fehlt die Zeile trotz Erholung, Logger-Weg klären.
+1. Herb spielt 0.0.14 (Puffer 128, Hall-Presets, Preset-Wechsel); danach
+   `grep stall ~/.config/TONE3000/TONE3000.log`. Gut: als
+   `TONE3000-entstoert` übernehmen, Plugins nachziehen, dann P500.
 2. Hält der Patch: Issue-Entwurf (NAM-GUI-Doku) um Patch und Messung
    ergänzen, mit Herbs Ok posten.
 3. Presets installieren (`tone3000-presets/top20.py --install`) nach Ok.
