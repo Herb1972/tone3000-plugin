@@ -396,6 +396,8 @@ target_sources(${PROJECT_NAME}
         src/ProcessorPresets.cpp
         src/ProcessorState.cpp
         src/ProcessorModelLoader.cpp
+        include/PedalEngine.h
+        src/PedalEngine.cpp
         include/ChainDomain.h
         include/NamEngine.h
         src/NamEngine.cpp
@@ -513,6 +515,7 @@ target_link_libraries(${PROJECT_NAME}
         juce::juce_audio_processors
         juce::juce_gui_basics
         juce::juce_gui_extra
+        ysfx::ysfx
         # NAM: force_load/whole-archive so the static ConfigParserHelper
         # registrations are not stripped by the linker
         # PLATFORM_ID is "iOS" (not "Darwin") when cross-compiling for iOS, so

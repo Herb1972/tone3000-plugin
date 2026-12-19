@@ -51,6 +51,7 @@ target_sources(DspTests PRIVATE
     src/nam_a2_engine_tests.cpp
     src/outgain_tests.cpp
     src/padless_wav_tests.cpp
+    src/pedal_tests.cpp
     src/pitch_shift_tests.cpp
     src/preset_tests.cpp
     src/preset_backup_tests.cpp
@@ -74,6 +75,7 @@ target_sources(DspTests PRIVATE
     ../plugin/src/LegacyParamIds.cpp
     ../plugin/src/MidiMapper.cpp
     ../plugin/src/NamEngine.cpp
+    ../plugin/src/PedalEngine.cpp
     ../plugin/src/PresetFile.cpp
     ../plugin/src/PresetBackup.cpp
     ../plugin/src/PresetManager.cpp
@@ -133,6 +135,7 @@ target_link_libraries(DspTests
         juce::juce_dsp
         juce::juce_audio_formats
         juce::juce_audio_processors
+        ysfx::ysfx
         # NAM must be linked whole-archive so its self-registering config
         # parsers (WaveNet/ConvNet/LSTM static initializers) survive the
         # linker (same recipe as plugin/CMakeLists.txt).

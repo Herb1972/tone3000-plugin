@@ -1,0 +1,83 @@
+desc:Chorus
+//t3k: mix=100 color=#3f6fb5
+//tags: modulation chorus
+//
+// Detuned copies of the input, read from a delay line that one sine LFO
+// moves. The right channel reads the LFO at a phase offset (Spread), so a
+// mono guitar becomes two voices that drift against each other.
+// More than one voice: the copies share the LFO, spaced evenly over its cycle.
+//
+// Outputs input plus copies. In TONE3000 thin it with the block's Mix, in
+// REAPER with the FX wet knob.
+
+slider1:0.8<0.1,10,0.01:log>Rate (Hz)
+slider2:3<0,10,0.1>Depth (ms)
+slider3:15<5,30,0.1>Delay (ms)
+slider4:90<0,180,1>Spread (°)
+slider5:1<1,8,1>Voices
+
+in_pin:left input
+in_pin:right input
+out_pin:left output
+out_pin:right output
+
+options:maxmem=262144 prealloc=*
+
+@init
+// Line length: 30 ms centre + 10 ms sweep + room for the interpolation.
+len = 64;
+while (len < srate * 0.042 + 8) ( len *= 2; );
+mask = len - 1;
+bufL = 0;
+bufR = len;
+memset(bufL, 0, 2 * len);
+w = 0;
+phase = 0;
+started = 0;
+glide = 1 - exp(-1 / (0.02 * srate));
+
+// 4-point (Catmull-Rom) read, d samples behind the last write. Linear
+// interpolation would add a lowpass that wobbles with the LFO.
+function tap(buf, d) local(n, f, y0, y1, y2, y3) (
+  d = max(d, 1);
+  n = d | 0;
+  f = d - n;
+  y0 = buf[(w - n + 1) & mask];
+  y1 = buf[(w - n) & mask];
+  y2 = buf[(w - n - 1) & mask];
+  y3 = buf[(w - n - 2) & mask];
+  (((0.5 * (y3 - y0) + 1.5 * (y1 - y2)) * f + y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3) * f
+    + 0.5 * (y2 - y0)) * f + y1;
+);
+
+@slider
+phaseStep = 2 * $pi * slider1 / srate;
+depthTo = slider2 * 0.001 * srate;
+delayTo = slider3 * 0.001 * srate;
+spread = slider4 * $pi / 180;
+voices = max(1, min(8, slider5 | 0));
+voiceStep = 2 * $pi / voices;
+voiceGain = 1 / sqrt(voices);
+// Knob moves glide (a jump in delay time clicks); the first values do not.
+!started ? ( depth = depthTo; delay = delayTo; started = 1; );
+
+@sample
+depth += glide * (depthTo - depth);
+delay += glide * (delayTo - delay);
+bufL[w] = spl0;
+bufR[w] = spl1;
+
+sumL = sumR = 0;
+p = phase;
+loop(voices,
+  sumL += tap(bufL, delay + depth * sin(p));
+  sumR += tap(bufR, delay + depth * sin(p + spread));
+  p += voiceStep;
+);
+
+spl0 = 0.5 * (spl0 + sumL * voiceGain);
+spl1 = 0.5 * (spl1 + sumR * voiceGain);
+
+w = (w + 1) & mask;
+phase += phaseStep;
+phase >= 2 * $pi ? phase -= 2 * $pi;

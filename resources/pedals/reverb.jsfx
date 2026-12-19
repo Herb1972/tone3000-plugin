@@ -1,0 +1,134 @@
+desc:Reverb
+//t3k: mix=30 color=#3d8c7a
+//tags: reverb
+//
+// Freeverb (Jezar at Dreampoint, public domain): per channel eight parallel
+// combs with a lowpass in the feedback (the decay) into four allpasses in
+// series (the smearing). The right channel's delays are 23 samples longer,
+// which is where the width comes from. Tunings scale with the sample rate, so
+// the room keeps its size under oversampling.
+//
+// Outputs the reverb alone. In TONE3000 the block's Mix is the amount, in
+// REAPER the FX wet knob.
+
+slider1:50<0,100,1>Size (%)
+slider2:50<0,100,1>Damping (%)
+slider3:10<0,100,0.5>Predelay (ms)
+slider4:100<0,100,1>Width (%)
+slider5:20<20,1000,1:log>Low Cut (Hz)
+slider6:20000<1000,20000,10:log>High Cut (Hz)
+
+in_pin:left input
+in_pin:right input
+out_pin:left output
+out_pin:right output
+
+options:maxmem=1048576 prealloc=*
+
+@init
+started = 0;
+glide = 1 - exp(-1 / (0.02 * srate));
+scale = srate / 44100;
+next = 0;  // the first free memory slot
+
+// A delay whose read and write meet in one slot: what comes out was written
+// n + 1 samples ago.
+function line(samples) instance(buf, pos, len) (
+  len = (samples * scale | 0) + 1;
+  buf = next;
+  next += len;
+  pos = 0;
+);
+function comb(x) instance(buf, pos, len, low) local(y) (
+  y = buf[pos];
+  low = y * (1 - damp) + low * damp;
+  buf[pos] = x + low * feedback;
+  (pos += 1) >= len ? pos = 0;
+  y;
+);
+function allpass(x) instance(buf, pos, len) local(y) (
+  y = buf[pos];
+  buf[pos] = x + y * 0.5;
+  (pos += 1) >= len ? pos = 0;
+  y - x;
+);
+
+lc1.line(1116); lc1.low = 0;
+lc2.line(1188); lc2.low = 0;
+lc3.line(1277); lc3.low = 0;
+lc4.line(1356); lc4.low = 0;
+lc5.line(1422); lc5.low = 0;
+lc6.line(1491); lc6.low = 0;
+lc7.line(1557); lc7.low = 0;
+lc8.line(1617); lc8.low = 0;
+la1.line(556);
+la2.line(441);
+la3.line(341);
+la4.line(225);
+rc1.line(1139); rc1.low = 0;
+rc2.line(1211); rc2.low = 0;
+rc3.line(1300); rc3.low = 0;
+rc4.line(1379); rc4.low = 0;
+rc5.line(1445); rc5.low = 0;
+rc6.line(1514); rc6.low = 0;
+rc7.line(1580); rc7.low = 0;
+rc8.line(1640); rc8.low = 0;
+ra1.line(579);
+ra2.line(464);
+ra3.line(364);
+ra4.line(248);
+
+// Predelay, shared: the tank is fed in mono.
+preLen = 64;
+while (preLen < srate * 0.1 + 8) ( preLen *= 2; );
+preMask = preLen - 1;
+pre = next;
+next += preLen;
+w = 0;
+memset(0, 0, next);
+lowL = lowR = highL = highR = 0;
+
+@slider
+feedbackTo = 0.7 + 0.28 * slider1 * 0.01;
+dampTo = 0.4 * slider2 * 0.01;
+predelayTo = slider3 * 0.001 * srate;
+width = slider4 * 0.01;
+wet1 = 0.5 * (1 + width);
+wet2 = 0.5 * (1 - width);
+// The ends of the two cuts are off, not a filter at the edge.
+lowCut = slider5 > 20 ? 1 - exp(-2 * $pi * slider5 / srate) : 0;
+highCut = slider6 < 20000 ? 1 - exp(-2 * $pi * slider6 / srate) : 1;
+!started ? (
+  feedback = feedbackTo;
+  damp = dampTo;
+  predelay = predelayTo;
+  started = 1;
+);
+
+@sample
+feedback += glide * (feedbackTo - feedback);
+damp += glide * (dampTo - damp);
+predelay += glide * (predelayTo - predelay);
+
+pre[w] = 0.5 * (spl0 + spl1) * 0.015;
+n = predelay | 0;
+f = predelay - n;
+x = pre[(w - n) & preMask] * (1 - f) + pre[(w - n - 1) & preMask] * f;
+w = (w + 1) & preMask;
+
+l = lc1.comb(x) + lc2.comb(x) + lc3.comb(x) + lc4.comb(x)
+  + lc5.comb(x) + lc6.comb(x) + lc7.comb(x) + lc8.comb(x);
+l = la4.allpass(la3.allpass(la2.allpass(la1.allpass(l))));
+r = rc1.comb(x) + rc2.comb(x) + rc3.comb(x) + rc4.comb(x)
+  + rc5.comb(x) + rc6.comb(x) + rc7.comb(x) + rc8.comb(x);
+r = ra4.allpass(ra3.allpass(ra2.allpass(ra1.allpass(r))));
+
+spl0 = l * wet1 + r * wet2;
+spl1 = r * wet1 + l * wet2;
+
+lowL += lowCut * (spl0 - lowL);
+lowR += lowCut * (spl1 - lowR);
+highL += highCut * (spl0 - lowL - highL);
+highR += highCut * (spl1 - lowR - highR);
+spl0 = highL;
+spl1 = highR;

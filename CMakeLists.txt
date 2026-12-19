@@ -886,6 +886,34 @@ CPMAddPackage(
         "INSTALL_GTEST OFF"
 )
 
+# ysfx (Apache-2.0): compiles and runs JSFX, REAPER's text effect format. A
+# pedal block in the chain is one such file (plugin/include/PedalEngine.h).
+#   - YSFX_GFX / YSFX_PLUGIN off: the sliders are drawn by our own UI, and the
+#     GFX half would pull in LICE/SWELL.
+#   - YSFX_SKIP_CHECKSUM: the check reads ${CMAKE_SOURCE_DIR}, which is this
+#     project and not ysfx when it is embedded.
+# Submodules stay out except dr_libs, the one the library itself includes.
+CPMAddPackage(
+    NAME ysfx
+    GITHUB_REPOSITORY JoepVanlier/ysfx
+    GIT_TAG v0.0.47
+    VERSION 0.0.47
+    GIT_SUBMODULES "thirdparty/dr_libs"
+    SOURCE_DIR ${LIB_DIR}/ysfx
+    EXCLUDE_FROM_ALL YES
+    OPTIONS
+        "YSFX_GFX OFF"
+        "YSFX_PLUGIN OFF"
+        "YSFX_TESTS OFF"
+        "YSFX_TOOLS OFF"
+        "YSFX_SKIP_CHECKSUM ON"
+)
+# An empty YSFX_API keeps its functions out of the plugin binaries' exports
+# (the header would otherwise mark them visibility("default")); two plugins
+# carrying different ysfx versions in one host must not resolve to each other.
+target_compile_definitions(ysfx PUBLIC "YSFX_API=")
+set_target_properties(ysfx PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 enable_testing() # Allow running build tests
 
 option(T3K_PROFILE "Record audio callback stage timings to $T3K_PROFILE_OUT (plugin/include/StageProfiler.h)" OFF)
