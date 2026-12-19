@@ -1,6 +1,6 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: aktiv · Stand: 2026-12-19 · v0.0.14 + Stall-Recover-Patch gebaut, liegt zum Test neben dem Starter (0.0.12)
+Status: aktiv · Stand: 2026-12-19 · v0.0.14 + Stall-Recover-Patch ist Herbs Starter in der Leiste, Puffer 128
 
 ## Richtung seit 2026-11-08
 Keine Effektblock-Entwicklung mehr (#141/#142 ohne Reaktion, #143
@@ -17,10 +17,10 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 `docs/tone3000-effekte-konzept.md`, `docs/effekte-inventar.md`.
 
 ## Branches
-- `v0.0.14-stall-recover` — **ausgecheckt, im Test** (seit 2026-12-19): Tag
+- `v0.0.14-stall-recover` — **ausgecheckt, Herbs Starter** (Leiste, seit 2026-12-19): Tag
   v0.0.14 + `T3K_ALSA_STALL_RECOVER` (passt unverändert auf JUCE 9.0.7;
   `T3K_ALSA_CLOSE_STUCK_TIMEOUT` steckt jetzt in JUCE). Build `build-0.0.14/`,
-  installiert als `~/.local/bin/TONE3000-entstoert-0.0.14` mit eigenem Starter.
+  installiert als `~/.local/bin/TONE3000-entstoert` (`tone3000-entstoert.desktop`).
   Tests 375/376; `ChainMergeTest.SetAndClearUnderSignalNeverClick` schwankt
   (einzeln 5 von 6 ok). VST3/LV2/CLAP, Werks-Presets, P500: noch 0.0.12.
   JUCE-Quellen für 0.0.12 liegen in `libs-0.0.12/` (für Rückbau zurückbenennen).
@@ -30,12 +30,12 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 - `effect-blocks` (0.0.9, Vertrag `EffectBlock.h` + sechs Effekte),
   `effekt-bloecke` (0.0.8), `fit-chain-tiles` (#141), `fit-gear-filter-row`
   (#142): **ruhen, Branches bleiben.** Verlauf: NAM-GUI-Entwürfe-Doku.
-- `v0.0.12-stall-recover` — **Herbs Starter** (Leiste, seit
-  2026-11-28): v0.0.12-build + lokaler JUCE-Patch `T3K_ALSA_STALL_RECOVER`
+- `v0.0.12-stall-recover` — Rückweg (Starter 2026-11-28 bis
+  2026-12-19): v0.0.12-build + lokaler JUCE-Patch `T3K_ALSA_STALL_RECOVER`
   in `CMakeLists.txt` (Commit `931af3d`): hängenden ALSA-Duplex-Stream nach
   500 ms neu aufsetzen, Puffer bleibt 128. Build `recover-build/`, 244/244.
-  Installiert als `~/.local/bin/TONE3000-entstoert`, Starter
-  `tone3000-entstoert.desktop`; normales `TONE3000` bleibt Rückweg.
+  Liegt als `~/.local/bin/TONE3000-entstoert-0.0.12`; dazu das normale
+  `TONE3000` (0.0.12 ohne Patch).
   **Bei jedem Update Patch mitnehmen und wieder so installieren.**
 
 ## Quickstart Build (Linux, v0.0.12, getestet 2026-11-08)
@@ -98,8 +98,8 @@ schnellere A2-Engine, lückenloser Preset-Wechsel, Preset-ZIP-Sicherung.
 
 ## Nächste Schritte
 1. Herb spielt 0.0.14 (Puffer 128, Hall-Presets, Preset-Wechsel); danach
-   `grep stall ~/.config/TONE3000/TONE3000.log`. Gut: als
-   `TONE3000-entstoert` übernehmen, Plugins nachziehen, dann P500.
+   `grep stall ~/.config/TONE3000/TONE3000.log`. Gut:
+   Plugins nachziehen, dann P500 (wartet auf Herb).
 2. Hält der Patch: Issue-Entwurf (NAM-GUI-Doku) um Patch und Messung
    ergänzen, mit Herbs Ok posten.
 3. Presets installieren (`tone3000-presets/top20.py --install`) nach Ok.
