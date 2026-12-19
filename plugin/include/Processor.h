@@ -112,7 +112,8 @@ public:
   juce::var loadLocalTonePath(const juce::File& source, const std::string& targetInsertId = {});
 
   /** The pedals (JSFX effects, see PedalEngine.h) in the user's library, the
-      "Pedals" folder in the app data folder: [{ name, path[, color] }] by
+      "Pedals" folder in the app data folder:
+      { folder, pedals: [{ name, path, controls[, color][, image] }] }, by
       name. A pick loads through loadLocalTonePath like any local file. */
   static juce::var listPedals();
   static juce::File pedalsDir();

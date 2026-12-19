@@ -271,6 +271,11 @@ void BlockCard::buildBody() {
   selectWrap_.addAndMakeVisible(select_);
   body_.addAndMakeVisible(selectWrap_);
 
+  pedal_.onChange = [this](const juce::String& id, double value) {
+    services_.chain.setBlockParam(block_.blockId, id, value);
+  };
+  body_.addChildComponent(pedal_);
+
   body_.addChildComponent(infoBusy_);
 }
 
@@ -349,7 +354,10 @@ void BlockCard::syncFromBlock() {
                                          stereoOut ? MeterStore::Channel::left : MeterStore::Channel::both));
   outMeterR_.setVisible(stereoOut && body() == Body::tone);
 
-  image_.setTone(block_.tone.artwork(), block_.tone.gear, block_.tone.local);
+  if (block_.tone.isPedal()) image_.setPedal(block_.tone.artwork(), PedalFace::of(block_));
+  else image_.setTone(block_.tone.artwork(), block_.tone.gear, block_.tone.local);
+  if (!block_.params.pedal.empty()) pedal_.set(block_.tone.title, block_.params.pedal);
+  syncCentre();
   const bool busy = modelBusy() || block_.loadFailed;
   image_.setAlpha(busy ? kImageBusyOpacity : 1.0f);
   loading_.setVisible(busy && !block_.loadFailed);
@@ -559,16 +567,24 @@ void BlockCard::setShowInfo(bool show) {
   if (showInfo_ && !infoLoading_ && info_.hasKeyboardFocus(false)) meta_.info().focusContent();
 }
 
+// The centre column: the pedal's knobs, or artwork, details and picker.
+void BlockCard::syncCentre() {
+  const auto view = body();
+  pedal_.setVisible(showsPedal());
+  selectWrap_.setVisible(view == Body::tone && !showsPedal());
+  imageFrame_.setVisible(view != Body::eq && !showsPedal());
+  meta_.setVisible(view != Body::eq && !showsPedal());
+}
+
 void BlockCard::setBodyView() {
   const auto view = body();
   if (eqEditor_) eqEditor_->setVisible(view == Body::eq);
-  for (auto* c : std::initializer_list<juce::Component*>{&inMeter_, &outMeter_, &in_, &out_, &mix_, &selectWrap_})
+  for (auto* c : std::initializer_list<juce::Component*>{&inMeter_, &outMeter_, &in_, &out_, &mix_})
     c->setVisible(view == Body::tone);
   normalizeWrap_.setVisible(showsNormalize());
   irImage_->setVisible(showsIrImage());
   outMeterR_.setVisible(view == Body::tone && irRunsStereo());
-  imageFrame_.setVisible(view != Body::eq);
-  meta_.setVisible(view != Body::eq);
+  syncCentre();
   syncHeader();
   syncMeta();
   setSize(kWidth, preferredHeight());
@@ -683,6 +699,7 @@ void BlockCard::layoutToneBody(juce::Rectangle<int> body) {
   const int centreW = mixX - kBodyGap - centreX;
   selectWrap_.setBounds(centreX, bottom - kSelectHeight, centreW, kSelectHeight);
   select_.setBounds(selectWrap_.getLocalBounds());
+  pedal_.setBounds(centreX, content.getY(), centreW, content.getHeight());
 
   const int metaX = centreX + kImageSize + kBodyGap;
   const int metaW = centreW - kImageSize - kBodyGap;

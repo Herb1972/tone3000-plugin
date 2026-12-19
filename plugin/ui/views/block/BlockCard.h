@@ -3,6 +3,7 @@
 // trash) over a body that shows one of three views:
 //   tone:  In rail | artwork + ToneMeta over the model picker | Mix | Out rail
 //          (the Out rail carries NAM normalize or an IR's stereo/mono state)
+//          (a pedal block: its knobs, PedalPanel, instead of the centre)
 //   eq:    BlockEqView, edge to edge
 //   info:  smaller artwork + ToneMeta with BlockInfoPanel; grows past the
 //          fixed height and the owner scrolls it.
@@ -21,6 +22,7 @@
 #include <vector>
 
 #include "BlockEqView.h"
+#include "PedalPanel.h"
 #include "ToneMeta.h"
 #include "core/AsyncScope.h"
 #include "model/ChainState.h"
@@ -95,11 +97,16 @@ private:
   void syncHeader();
   void syncMeta();
   void syncModelSelect();
+  void syncCentre();
   void setBodyView();
   void setShowEq(bool show);
   void setShowInfo(bool show);
 
   bool isNam() const { return block_.tone.isNam(); }
+  // The pedal's knobs stand where the artwork and model picker would. Not
+  // while it loads, or failed to, or has no controls: then the card is any
+  // other block's.
+  bool showsPedal() const { return body() == Body::tone && !block_.params.pedal.empty(); }
   // The models are the user's own files (the picker lists them, nothing
   // downloads); a local tone can still be a TONE3000 tone (inCatalog).
   bool isLocal() const { return block_.tone.local; }
@@ -161,6 +168,7 @@ private:
   ToneMeta meta_;
   juce::Component selectWrap_;
   ModelSelect select_;
+  PedalPanel pedal_;
   BusyOverlay infoBusy_{BusyOverlay::Align::centre};
   std::unique_ptr<BlockEqView> eqEditor_;
 

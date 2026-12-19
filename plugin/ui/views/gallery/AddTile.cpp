@@ -30,6 +30,8 @@ std::vector<ContextMenu::Item> AddTile::menuItems() {
   std::vector<ContextMenu::Item> items{
       {"Paste", Icon::ClipboardPaste, help::Key::pasteBlock,
        [this] { if (onPaste) onPaste(blockId()); }, /*disabled=*/!canPaste_},
+      {"Add Pedal", Icon::Plus, help::Key::addPedalTile,
+       [this] { services().loadFlow.selectPedal(blockId()); }},
   };
   for (auto& item : localLoadItems()) items.push_back(std::move(item));
   return items;

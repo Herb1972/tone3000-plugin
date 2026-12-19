@@ -82,6 +82,7 @@ private:
   void loadAvatar();
   // A filter changed: refresh the row, close any open menu (a press on a
   // chip's × while its menu is up), tell the owner.
+  // Any filter asks for tones, so it also leaves the pedals.
   void changed();
   void closeMenu();
   void setExpanded(bool expanded);
@@ -113,6 +114,7 @@ private:
   std::unique_ptr<FilterChip> sort_, format_, tags_, makes_, creators_, calibrated_;
   // Always on the row
   std::unique_ptr<FilterChip> verified_, profile_;
+  std::unique_ptr<FilterChip> pedals_;  // not a filter: the user's own pedals instead of tones
   std::vector<std::unique_ptr<FilterChip>> gear_;
   juce::String avatarUrl_;  // the one requested, if any
   juce::Rectangle<int> divider_;

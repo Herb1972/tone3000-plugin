@@ -128,6 +128,7 @@ BlockParams parseParams(const juce::var& v) {
   p.eq.enabled = boolean(eq, "enabled", false);
   p.eq.pre = boolean(eq, "pre", false);
   p.eq.bands = list<EqBand>(eq, "bands", parseBand);
+  p.pedal = list<PedalControl>(v, "pedal", PedalControl::parse);
   return p;
 }
 
@@ -141,6 +142,7 @@ ToneSummary parseTone(const juce::var& v) {
   if (const auto* images = v["images"].getArray(); images != nullptr && !images->isEmpty())
     t.image = images->getFirst().toString();
   t.localImage = str(v, "local_image");
+  t.pedalColour = str(v, "pedal_color");
   if (v["user"].isObject())
     t.user = ToneUserRef{str(v["user"], "username"), str(v["user"], "avatar_url")};
   t.publishedAt = str(v, "published_at");

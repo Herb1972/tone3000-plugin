@@ -28,6 +28,17 @@ void ToneImage::setTone(const juce::String& imageUrl, const juce::String& gear, 
   gear_ = gear;
   local_ = local;
   glyphSize_ = glyphSize;
+  pedal_.reset();
+  load(imageUrl);
+}
+
+void ToneImage::setPedal(const juce::String& imageUrl, PedalFace face) {
+  if (pedal_ && *pedal_ == face && imageUrl == url_) return;
+  pedal_ = std::move(face);
+  load(imageUrl);
+}
+
+void ToneImage::load(const juce::String& imageUrl) {
   if (imageUrl != url_) {
     // A new URL (tone swap / model switch) gets a fresh chance to load. The
     // same picture at another address (TONE3000 serves artwork from more
@@ -98,6 +109,10 @@ void ToneImage::rebuildBase(float scale) {
   const auto box = getLocalBounds().toFloat();
   g.setColour(theme::kSurface);
   g.fillRect(box);
+  if (pedal_) {
+    drawPedalFace(g, box, *pedal_);
+    return;
+  }
   const float size = glyphSize_ > 0 ? static_cast<float>(glyphSize_)
                                     : static_cast<float>(juce::roundToInt(box.getWidth() * 0.4f));
   // A local file has a gear when it matches a TONE3000 tone or native could

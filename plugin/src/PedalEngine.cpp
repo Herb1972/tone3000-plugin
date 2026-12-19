@@ -119,6 +119,19 @@ PedalInfo PedalEngine::readInfo(const juce::String& text) {
   return info;
 }
 
+int PedalEngine::countControls(const juce::String& text) {
+  int count = 0;
+  for (const auto& line : headerLines(text)) {
+    // "slider3:0.5<0,1>Name"; a name that starts with "-" is hidden.
+    if (!line.startsWith("slider") || !juce::CharacterFunctions::isDigit(line[6]))
+      continue;
+    const auto name = line.fromFirstOccurrenceOf(">", false, false);
+    if (name.isNotEmpty() && !name.startsWithChar('-'))
+      ++count;
+  }
+  return count;
+}
+
 std::unique_ptr<PedalEngine> PedalEngine::create(const void* data, size_t size,
                                                  juce::String& error) {
   error.clear();

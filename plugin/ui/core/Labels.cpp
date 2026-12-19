@@ -17,6 +17,7 @@ const std::map<juce::String, juce::String> kGear = {
 
 const std::map<juce::String, juce::String> kFormat = {
     {"nam", "NAM"}, {"ir", "IR"}, {"aida-x", "AIDA-X"}, {"aa-snapshot", "Snapshot"}, {"proteus", "Proteus"},
+    {"jsfx", "JSFX"},
 };
 
 // `n / divisor` rounded half up to one decimal, a ".0" dropped ("12.3",

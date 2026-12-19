@@ -70,7 +70,8 @@ void ToneTile::setBlock(const ChainItem& block) {
   power_.setTitle("Enable " + tone.title);
   swap_.setTitle("Replace " + tone.title);
   remove_.setTitle("Remove " + tone.title);
-  image_.setTone(tone.artwork(), tone.gear, tone.local, kGlyphSize);
+  if (tone.isPedal()) image_.setPedal(tone.artwork(), PedalFace::of(block_));
+  else image_.setTone(tone.artwork(), tone.gear, tone.local, kGlyphSize);
   syncState();
 }
 

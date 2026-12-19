@@ -49,6 +49,8 @@ public:
   virtual juce::var loadLocalTonePath(const juce::File& source, const std::string& targetInsertId) = 0;
   virtual juce::var loadLocalToneUrls(const juce::Array<juce::URL>& sources,
                                       const std::string& targetInsertId) = 0;
+  // The user's pedal files: { folder, pedals: [{ name, path, controls[, color][, image] }] }.
+  virtual juce::var listPedals() = 0;
   virtual bool swapTone(const std::string& blockId, const juce::String& toneJson) = 0;
   // Audition (see ToneAudition): play a tone at `targetId` (an insert slot
   // or a tone block) without making it part of the chain, then keep it or

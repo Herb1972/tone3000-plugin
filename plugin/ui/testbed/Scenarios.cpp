@@ -161,6 +161,21 @@ const std::map<juce::String, Drive>& drives() {
       {"main-detail-stretched", [](PluginRoot&, MockBackend&) { wait(300); }},
       {"main-detail-local", [](PluginRoot&, MockBackend&) { wait(300); }},
       {"main-detail-local-matched", [](PluginRoot&, MockBackend&) { wait(300); }},
+      {"main-detail-pedal", [](PluginRoot&, MockBackend&) { wait(300); }},
+      {"main-detail-pedal-failed", [](PluginRoot&, MockBackend&) { wait(300); }},
+      {"main-pedal", [](PluginRoot&, MockBackend&) { wait(300); }},
+      {"browser-pedals",
+       [](PluginRoot& root, MockBackend&) {
+         clickByHelp(root, "My Pedals:");
+         wait(300);
+         unhover(root);
+       }},
+      {"browser-pedals-signed-in",
+       [](PluginRoot& root, MockBackend&) {
+         clickByHelp(root, "My Pedals:");
+         wait(300);
+         unhover(root);
+       }},
       {"load-detail-loading", [](PluginRoot&, MockBackend&) { wait(300); }},
       {"load-detail-failed", [](PluginRoot&, MockBackend&) { wait(300); }},
       {"main-detail-info",

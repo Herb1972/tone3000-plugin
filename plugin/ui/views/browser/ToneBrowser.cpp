@@ -123,7 +123,7 @@ ToneBrowser::ToneBrowser(Services& services)
   // Back to the page this screen was left on, so long as it is the same
   // kind of page (a signed-in search page, or the signed-out trending feed);
   // a fresh visit, or one across a sign-in / out, fetches.
-  if (state_.result && state_.resultIsTrending == signedOut() && !authPending()) {
+  if (!state_.pedals && state_.result && state_.resultIsTrending == signedOut() && !authPending()) {
     loading_ = false;
     rebuildCards();
     rebuildBody();
@@ -153,6 +153,7 @@ void ToneBrowser::authFlowChanged() {
 }
 
 void ToneBrowser::submit() {
+  state_.pedals = false;  // a search is for tones
   state_.query.text = search_.text();
   filters_.refresh();  // the default sort follows the text
   queryChanged();
@@ -170,6 +171,11 @@ void ToneBrowser::setPage(int page) {
 }
 
 void ToneBrowser::fetch() {
+  if (state_.pedals) {
+    showPedals();
+    return;
+  }
+  shelf_.reset();
   // Pre-mounted during an OAuth return: the token exchange hasn't finished,
   // so we don't yet know whether to render the gate or fetch. Keep the
   // loading state; authFlowChanged reruns this once it clears.
@@ -198,6 +204,27 @@ void ToneBrowser::fetch() {
       pageFailed();
     }
   }));
+}
+
+void ToneBrowser::showPedals() {
+  fetchScope_.reset();
+  loading_ = false;
+  error_ = false;
+  signInPage_ = false;
+  pickError_.clear();
+  shelf_ = std::make_unique<PedalShelf>(services_.images, services_.backend.listPedals());
+  shelf_->onPick = [this](const juce::File& file) {
+    // Deferred: landing closes the browser, and this is inside the card's click.
+    juce::MessageManager::callAsync(scope_.wrap([this, file] {
+      pickError_ = services_.loadFlow.pickPedal(file);
+      if (pickError_.isEmpty()) return;
+      help::announce(pickError_);
+      rebuildBody();
+    }));
+  };
+  content_->addAndMakeVisible(*shelf_);
+  rebuildBody();
+  scroller_->setViewPosition(0, 0);
 }
 
 // The trending feed is one unpaginated page (the API's top 10 for the
@@ -243,6 +270,7 @@ void ToneBrowser::fetchSimilar() {
 
 void ToneBrowser::startAudioSearch(AudioSearch search) {
   if (signedOut()) return;
+  state_.pedals = false;
   // A search by audio starts clean: the text, the sort and every filter go.
   state_.query = ToneQuery{};
   state_.audio = std::move(search);
@@ -254,6 +282,8 @@ void ToneBrowser::startAudioSearch(AudioSearch search) {
 void ToneBrowser::removeAudioSearch() {
   if (!state_.audio) return;
   state_.audio.reset();
+  state_.pedals = false;
+  filters_.refresh();
   queryChanged();
 }
 
@@ -379,7 +409,8 @@ void ToneBrowser::rebuildBody() {
   if (!previewing) signInPage_ = false;  // the page belongs to the preview
   const bool signInPage = signInPage_;
   const bool showError = error_ && !loading_;
-  const bool hasCards = state_.result && !state_.result->data.empty();
+  const bool pedals = shelf_ != nullptr;
+  const bool hasCards = !pedals && state_.result && !state_.result->data.empty();
 
   // The header row: ← SELECT TONE closes the browser; the sign-in page has
   // the bare ← back to the cards instead.
@@ -417,7 +448,7 @@ void ToneBrowser::rebuildBody() {
   // The preview's CTA closes the list once the feed has answered (it stays
   // put under the dimmed cards while another gear loads).
   footerPrompt_.reset();
-  if (previewing && !signInPage && !showError && (hasCards || !loading_)) {
+  if (previewing && !pedals && !signInPage && !showError && (hasCards || !loading_)) {
     footerPrompt_ =
         std::make_unique<BrowserPrompt>(true, kTrendingFooterCopy, kCopyMaxWidth, makeFilledButton(kSignInLabel));
     footerPrompt_->button().onClick = [this] {
@@ -432,7 +463,7 @@ void ToneBrowser::rebuildBody() {
   // chip already says what happened.
   const bool audioFailed = audio && state_.audio->failed;
   content_->emptyCopy =
-      !signInPage && !showError && !hasCards && !loading_ && !audioFailed ? emptyCopy() : juce::String();
+      !pedals && !signInPage && !showError && !hasCards && !loading_ && !audioFailed ? emptyCopy() : juce::String();
 
   // Cards stay mounted while a new page loads, dimmed and inert under the
   // busy overlay. Other cards dim while one pick resolves.
@@ -452,7 +483,7 @@ void ToneBrowser::rebuildBody() {
     gridBusy_.reset();
   }
 
-  const bool paginate = !signInPage && !error_ && state_.result && state_.result->totalPages > 1;
+  const bool paginate = !pedals && !signInPage && !error_ && state_.result && state_.result->totalPages > 1;
   paginator_.setVisible(paginate);
   if (paginate) {
     paginator_.set(state_.page, state_.result->totalPages);
@@ -546,6 +577,9 @@ void ToneBrowser::layoutContent() {
     if (signInPage_) y = std::max(y, (scroller_->getHeight() - promptH) / 2);
     bodyPrompt_->setBounds(colX, y, colW, promptH);
     y += bodyPrompt_->getHeight();
+  } else if (shelf_) {
+    shelf_->setBounds(colX, y, colW, shelf_->heightFor(colW));
+    y += shelf_->getHeight();
   } else if (dots_.isVisible()) {
     dots_.setTopLeftPosition(colX + (colW - dots_.getWidth()) / 2, y + kDotsPadY);
     y += kDotsPadY + dots_.getHeight() + kDotsPadY;

@@ -47,6 +47,7 @@
 #include "BrowserPrompt.h"
 #include "FilterBar.h"
 #include "Paginator.h"
+#include "PedalShelf.h"
 #include "ToneCard.h"
 #include "core/AsyncScope.h"
 #include "core/Design.h"
@@ -134,6 +135,8 @@ private:
   void fetch();
   void fetchTrending();
   void fetchSimilar();
+  // The user's own pedals in the cards' place.
+  void showPedals();
   // A search by audio is in force (it needs the session).
   bool byAudio() const { return state_.audio.has_value() && !signedOut(); }
   void removeAudioSearch();
@@ -181,6 +184,7 @@ private:
   std::unique_ptr<DragScroller> scroller_;
   std::unique_ptr<Content> content_;
   std::vector<std::unique_ptr<ToneCard>> cards_;
+  std::unique_ptr<PedalShelf> shelf_;  // while state_.pedals
   std::unique_ptr<BusyOverlay> gridBusy_;
   std::unique_ptr<BrowserPrompt> bodyPrompt_;    // the sign-in page, or the fetch error
   std::unique_ptr<BrowserPrompt> footerPrompt_;  // the preview's CTA under the cards

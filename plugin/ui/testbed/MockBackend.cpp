@@ -178,7 +178,17 @@ juce::uint32 MockBackend::chainRevision() {
   return static_cast<juce::uint32>(static_cast<int>(chain_["revision"]));
 }
 
-juce::var MockBackend::loadLocalTonePath(const juce::File&, const std::string&) {
+juce::var MockBackend::listPedals() {
+  juce::Array<juce::var> pedals;
+  pedals.add(obj({{"name", "Chorus"}, {"path", "/pedals/chorus.jsfx"}, {"controls", 5}, {"color", "#3a6ea5"}}));
+  pedals.add(obj({{"name", "Delay"}, {"path", "/pedals/delay.jsfx"}, {"controls", 3}, {"color", "#7a5cb0"}}));
+  pedals.add(obj({{"name", "Reverb"}, {"path", "/pedals/reverb.jsfx"}, {"controls", 6}, {"color", "#3d8c7a"}}));
+  return obj({{"folder", "/pedals"}, {"pedals", pedals}});
+}
+
+juce::var MockBackend::loadLocalTonePath(const juce::File& source, const std::string& target) {
+  lastLocalPath = source;
+  lastLocalTarget = target;
   return obj({{"blockId", "blk-local"}});
 }
 

@@ -52,6 +52,7 @@
 #include "views/PresetBar.h"
 #include "views/block/BlockCard.h"
 #include "views/block/BlockDetail.h"
+#include "views/block/PedalPanel.h"
 #include "views/browser/FilterChip.h"
 #include "views/browser/Paginator.h"
 #include "views/browser/ToneCard.h"
@@ -4609,6 +4610,112 @@ struct BlockSizeToggleTests : juce::UnitTest {
   }
 };
 
+// Pedal blocks (JSFX): the knob law, the card's knobs, and the two ways to a
+// pedal (the browser's My Pedals, a pedal block's swap).
+struct PedalTests : juce::UnitTest {
+  PedalTests() : juce::UnitTest("Pedals", "ui") {}
+
+  static PedalControl control(double min, double max, double step, int shape = 0, double modifier = 0) {
+    PedalControl c;
+    c.id = "slider1";
+    c.min = min;
+    c.max = max;
+    c.def = min;
+    c.step = step;
+    c.shape = shape;
+    c.modifier = modifier;
+    return c;
+  }
+
+  void runTest() override {
+    beginTest("travel and value are each other's inverse under every law");
+    for (const auto& c : {control(0, 100, 1), control(-95, 95, 1), control(0.05, 10, 0, 1), control(0, 100, 0, 1, 20),
+                          control(20, 20000, 0, 1, 1000), control(0, 10, 0, 2, 2), control(-10, 10, 0, 2, 2),
+                          control(10, 0, 0)}) {
+      expectWithinAbsoluteError(c.toValue(0), c.min, 1e-9);
+      expectWithinAbsoluteError(c.toValue(1), c.max, 1e-9);
+      for (double t = 0; t <= 1; t += 0.1)
+        expectWithinAbsoluteError(c.toTravel(c.toValue(t)), t, c.step > 0 ? 0.006 : 1e-6);
+    }
+    expectWithinAbsoluteError(control(0, 100, 0, 1, 20).toValue(0.5), 20.0, 1e-9);  // log=20: half way
+    expectWithinAbsoluteError(control(0, 5, 0, 1).toValue(0.5), 2.5, 1e-9);         // no log from zero
+
+    beginTest("values land on the control's steps and read in its unit");
+    auto voices = control(1, 8, 1);
+    expectEquals(voices.detents(), 8);
+    expectEquals(control(0, 100, 1).detents(), 0);
+    auto rate = control(0.05, 10, 0.01, 1);
+    rate.unit = "Hz";
+    expectEquals(rate.format(rate.toValue(0)), juce::String("0.05 Hz"));
+    auto shape = control(0, 1, 1);
+    shape.choices = {"Sine", "Triangle"};
+    expectEquals(shape.detents(), 2);
+    expectEquals(shape.format(1), juce::String("Triangle"));
+
+    beginTest("the card shows the pedal's knobs in the picture's place");
+    {
+      LiveScenario live(*this, "main-detail-pedal");
+      if (live.peer == nullptr) return;
+      auto* panel = dynamic_cast<PedalPanel*>(
+          drive::find(live.root(), [](juce::Component& c) { return dynamic_cast<PedalPanel*>(&c) != nullptr && c.isShowing(); }));
+      expect(panel != nullptr);
+      if (panel == nullptr) return;
+      std::vector<Knob*> knobs;
+      drive::find(*panel, [&](juce::Component& c) {
+        if (auto* k = dynamic_cast<Knob*>(&c)) knobs.push_back(k);
+        return false;
+      });
+      expectEquals(static_cast<int>(knobs.size()), 6);
+      if (knobs.size() != 6) return;
+      expectWithinAbsoluteError(knobs[4]->value(), 0.5f, 1e-4f);  // Spread 90 of 180
+
+      juce::String id;
+      double value = -1;
+      const auto send = panel->onChange;
+      panel->onChange = [&](const juce::String& i, double v) { id = i, value = v; };
+      knobs[1]->onChange(0.251f);
+      expectEquals(id, juce::String("slider2"));
+      expectWithinAbsoluteError(value, 25.0, 1e-9);  // percent, whole steps
+      knobs[5]->onChange(0.0f);
+      expectEquals(id, juce::String("slider6"));
+      expectWithinAbsoluteError(value, 0.0, 1e-9);
+      panel->onChange = send;
+
+      beginTest("a resync keeps the knobs alive");
+      juce::Component::SafePointer<Knob> first(knobs[0]);
+      live.root().services().chain.setBlockEqEnabled("blk-2", true);
+      live.root().services().chain.refresh(true);
+      LiveScenario::pump(30);
+      expect(first != nullptr);
+
+      beginTest("its swap opens the pedals, and a pick replaces it");
+      auto& flow = live.root().services().loadFlow;
+      flow.select(ChainSide::left, "blk-2");
+      LiveScenario::pump(50);
+      expect(live.root().services().browser.pedals);
+      const auto pedalCard = [&live] {
+        return drive::find(live.root(), [](juce::Component& c) {
+          return dynamic_cast<Clickable*>(&c) != nullptr && c.getTitle() == "Delay" && c.isShowing();
+        });
+      };
+      auto* delay = pedalCard();
+      expect(delay != nullptr);
+      if (delay == nullptr) return;
+      drive::click(live.root(), *delay);
+      LiveScenario::pump(50);
+      expectEquals(live.backend->lastLocalPath.getFileName(), juce::String("delay.jsfx"));
+      expectEquals(juce::String(live.backend->lastLocalTarget), juce::String("blk-2"));
+      expect(pedalCard() == nullptr, "the pick closes the browser");
+
+      beginTest("an amp's swap goes back to tones");
+      flow.select(ChainSide::left, "blk-1");
+      LiveScenario::pump(50);
+      expect(!live.root().services().browser.pedals);
+      expect(pedalCard() == nullptr);
+    }
+  }
+};
+
 // The block card's "=" button shows when the card opens with Per-Block
 // Normalization on, and follows the setting while open (issue #269).
 struct BlockNormalizeControlTests : juce::UnitTest {
@@ -5707,6 +5814,7 @@ GlowCornerTests glowCornerTests;
 PresetReorderTests presetReorderTests;
 ChainCrossLaneDragTests chainCrossLaneDragTests;
 BlockSizeToggleTests blockSizeToggleTests;
+PedalTests pedalTests;
 BlockNormalizeControlTests blockNormalizeControlTests;
 IrImageTests irImageTests;
 MidiMapCommitTests midiMapCommitTests;

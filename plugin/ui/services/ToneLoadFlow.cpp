@@ -40,7 +40,8 @@ ToneLoadFlow::~ToneLoadFlow() { session_.onToneSelected = nullptr; }
 
 void ToneLoadFlow::select(ChainSide side, const std::string& targetId) {
   const auto* item = chain_.state().findBlock(targetId);
-  if (item != nullptr && item->isTone()) swapBlock(targetId);
+  if (item != nullptr && item->isTone() && item->tone.isPedal()) selectPedal(targetId);
+  else if (item != nullptr && item->isTone()) swapBlock(targetId);
   else addModel(side, targetId);
 }
 
@@ -51,6 +52,7 @@ void ToneLoadFlow::addModel(ChainSide side, const std::string& insertBlockId) {
   connection_.requireConnection([this, side, insertBlockId] {
     pendingSwapId_.clear();
     pendingInsertId_ = insertBlockId;
+    browser_.pedals = false;
     if (chain_.state().severalLanes()) chain_.setActiveSide(side);
     if (onShowBrowser) onShowBrowser(true);
   });
@@ -63,10 +65,30 @@ void ToneLoadFlow::swapBlock(const std::string& blockId) {
   connection_.requireConnection([this, blockId] {
     pendingInsertId_.clear();
     pendingSwapId_ = blockId;
+    browser_.pedals = false;
     if (const auto* block = chain_.state().findBlock(blockId))
       if (const auto view = swapView(browser_, *block)) browser_.show(*view);
     if (onShowBrowser) onShowBrowser(true);
   });
+}
+
+void ToneLoadFlow::selectPedal(const std::string& targetId) {
+  const auto* item = chain_.state().findBlock(targetId);
+  const bool swap = item != nullptr && item->isTone();
+  pendingSwapId_ = swap ? targetId : std::string();
+  pendingInsertId_ = swap ? std::string() : targetId;
+  browser_.pedals = true;
+  if (onShowBrowser) onShowBrowser(true);
+}
+
+juce::String ToneLoadFlow::pickPedal(const juce::File& file) {
+  audition_.stop();
+  const auto error = chain_.loadLocalTonePath(file, pendingSwapId_.empty() ? pendingInsertId_ : pendingSwapId_);
+  if (error.isNotEmpty()) return error;
+  pendingSwapId_.clear();
+  pendingInsertId_.clear();
+  if (onShowBrowser) onShowBrowser(false);
+  return {};
 }
 
 // If a swap was pending, replace that block in place; otherwise add the tone

@@ -33,6 +33,9 @@ struct BrowserState {
   // does, and `result` is then its one screen of nearest tones.
   std::optional<AudioSearch> audio;
   bool filtersExpanded = false;
+  // The screen shows the user's own pedals (PedalShelf) instead of the
+  // catalog; the query waits underneath.
+  bool pedals = false;
   int page = 1;
   // The page last shown, rendered again at once on return; it only
   // refreshes on the user's next search, filter change or page turn.

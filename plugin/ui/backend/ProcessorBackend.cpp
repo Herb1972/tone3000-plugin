@@ -64,6 +64,7 @@ juce::var ProcessorBackend::loadLocalToneUrls(const juce::Array<juce::URL>& sour
                                               const std::string& targetInsertId) {
   return processor_.loadLocalToneUrls(sources, targetInsertId);
 }
+juce::var ProcessorBackend::listPedals() { return TONE3000Processor::listPedals(); }
 bool ProcessorBackend::swapTone(const std::string& blockId, const juce::String& toneJson) {
   return processor_.swapTone(blockId, toneJson);
 }

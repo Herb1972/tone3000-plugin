@@ -41,6 +41,12 @@ public:
   // gate first. In stereo the active side follows the tapped lane, the
   // fallback for when the slot id goes stale mid-flow.
   void select(ChainSide side, const std::string& targetId);
+  // The same for a pedal (right-click on +, the swap of a pedal block): the
+  // browser opens on the user's own pedals, with no connection to wait for.
+  void selectPedal(const std::string& targetId);
+  // A pedal was picked: load it at the pending target and close the browser.
+  // "" = landed, else why the file would not load (the browser stays).
+  juce::String pickPedal(const juce::File& file);
   // Abandon the pending target (browser closed without picking, logout,
   // preset load), and with it whatever was auditioning there.
   void clearPendingTargets();

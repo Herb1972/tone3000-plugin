@@ -28,7 +28,7 @@ enum class Key {
   presetPrev, presetNext, presetBrowse, presetSave, presetNew, presetRename, presetDelete,
   presetReorder, presetDrag, presetPcToggle, presetPc,
   // Tone browser
-  browserSearch, browserSearchProfile, browserMoreFilters, browserFewerFilters, browserVerified, browserProfile, browserGear,
+  browserSearch, browserSearchProfile, browserMoreFilters, browserFewerFilters, browserVerified, browserProfile, browserGear, browserPedals, browserPickPedal,
   browserSort, browserFormat, browserTags, browserMakes, browserCreators, browserCalibrated,
   browserClearFilter, browserProfileLocked, browserCalibratedIr, browserBackToTrending,
   browserAudio, browserAudioRemove, browserAudioRetry, browserAudioChoose,
@@ -36,7 +36,7 @@ enum class Key {
   // Sign-in screen
   signInBack, signInCopyLink, signInPhone, signInNewCode, signInRetry, signInDismiss,
   // Chain gallery
-  addTile, closeToneBrowser, copyBlock, pasteBlock, loadFileTile, loadFolderTile, blockPower,
+  addTile, addPedalTile, closeToneBrowser, copyBlock, pasteBlock, loadFileTile, loadFolderTile, blockPower,
   retryLoad, swapTone, removeBlock, panLeft, panRight, panLink, monoSum, panMonoSum, soloLeft,
   soloRight, invertLeft, invertRight, swapChains, routingGap, branchJunction, mergeJunction,
   branchHere, mergeHere, mergedSum, panMerged, alignDeckMerged,

@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+#include "PedalControl.h"
+
 namespace t3k::ui {
 
 // The lanes of the chain, in signal order: `head` (shared, ahead of a
@@ -88,6 +90,8 @@ struct BlockParams {
   double outputGain = 0.5;
   double mix = 1;
   BlockEqParams eq;
+  // A loaded pedal block's controls, in file order; empty otherwise.
+  std::vector<PedalControl> pedal;
 };
 
 struct ToneModelRef {
@@ -113,6 +117,7 @@ struct ToneSummary {
   bool local = false;
   juce::String image;       // first image only
   juce::String localImage;  // a local folder's cover image (a file URL)
+  juce::String pedalColour;  // "#rrggbb", pedals only (PedalFace)
   // What the tile draws: TONE3000 artwork first, the folder's own otherwise.
   const juce::String& artwork() const { return image.isNotEmpty() ? image : localImage; }
   std::optional<ToneUserRef> user;
@@ -128,6 +133,8 @@ struct ToneSummary {
   // Models this plugin loads: A2 for NAM, otherwise models_count.
   int catalogModelCount() const;
   bool isNam() const { return format.equalsIgnoreCase("nam"); }
+  // A JSFX effect with controls of its own (not a capture of a pedal).
+  bool isPedal() const { return format.equalsIgnoreCase("jsfx"); }
   // A TONE3000 tone, with a page, counts and a creator: one loaded from the
   // catalog, or local files shown as the tone they match (ToneIdentity gives
   // them its id). `local` says where the models come from; this says what

@@ -159,6 +159,8 @@ std::map<Key, String> buildTable() {
   t[Key::browserVerified] = U("Verified: only tones from verified creators.");
   t[Key::browserProfile] = U("Profile: your recently used, favorited or created tones.");
   t[Key::browserGear] = U("Gear: only tones of this type. Click again: all types.");
+  t[Key::browserPedals] = U("My Pedals: effects with real controls, from your Pedals folder. No account needed.");
+  t[Key::browserPickPedal] = U("Load this pedal.");
   t[Key::browserSort] = U("Sort: order the results.");
   t[Key::browserFormat] = U("Format: only NAM captures or impulse responses.");
   t[Key::browserTags] = U("Tags: only tones carrying any of the chosen tags.");
@@ -189,6 +191,7 @@ std::map<Key, String> buildTable() {
   // Chain gallery
   t[Key::addTile] =
       U("Add Tone: browse TONE3000 for this slot, or drop a .nam or IR .wav file (or a folder of them). Right-click: paste / load file · drag: move.");
+  t[Key::addPedalTile] = U("Add Pedal: an effect with real controls, from your Pedals folder.");
   t[Key::closeToneBrowser] = U("Close: back to the chain.");
   t[Key::copyBlock] = U("Copy: copy this block (tone, model and all settings).");
   t[Key::pasteBlock] = U("Paste: add a copy of the copied block in this slot.");

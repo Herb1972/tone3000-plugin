@@ -65,6 +65,7 @@ public:
   static bool looksLikeJsfx(const juce::String& text);
   /** The file's self-description, without compiling it (for lists). */
   static PedalInfo readInfo(const juce::String& text);
+  static int countControls(const juce::String& text);
 
   const PedalInfo& info() const { return pedalInfo; }
   const std::vector<PedalParam>& params() const { return table; }

@@ -409,11 +409,11 @@ std::vector<uint8_t> encodeFolderArtwork(const juce::File& folder) {
 }
 
 // The image that sits beside a pedal file under its name ("chorus.png" next
-// to "chorus.jsfx").
-std::vector<uint8_t> encodePedalArtwork(const juce::File& pedal) {
+// to "chorus.jsfx"); a null file when there is none.
+juce::File pedalPicture(const juce::File& pedal) {
   for (const auto* extension : {".png", ".jpg", ".jpeg"})
     if (const auto image = pedal.withFileExtension(extension); image.existsAsFile())
-      return encodeArtwork(image);
+      return image;
   return {};
 }
 
@@ -608,6 +608,7 @@ juce::var TONE3000Processor::listPedals() {
   struct Entry {
     PedalInfo info;
     juce::File file;
+    int controls = 0;
   };
   std::vector<Entry> entries;
   for (const auto& file : pedalsDir().findChildFiles(
@@ -617,7 +618,7 @@ juce::var TONE3000Processor::listPedals() {
       continue;
     const auto text = file.loadFileAsString();
     if (PedalEngine::looksLikeJsfx(text))
-      entries.push_back({PedalEngine::readInfo(text), file});
+      entries.push_back({PedalEngine::readInfo(text), file, PedalEngine::countControls(text)});
   }
   std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
     return a.info.name.compareNatural(b.info.name) < 0;
@@ -627,11 +628,18 @@ juce::var TONE3000Processor::listPedals() {
     juce::DynamicObject::Ptr item = new juce::DynamicObject();
     item->setProperty("name", entry.info.name);
     item->setProperty("path", entry.file.getFullPathName());
+    item->setProperty("controls", entry.controls);
     if (entry.info.colour.isNotEmpty())
       item->setProperty("color", entry.info.colour);
+    const auto picture = pedalPicture(entry.file);
+    if (picture.existsAsFile())
+      item->setProperty("image", juce::URL(picture).toString(false));
     out.add(juce::var(item.get()));
   }
-  return out;
+  juce::DynamicObject::Ptr listing = new juce::DynamicObject();
+  listing->setProperty("folder", pedalsDir().getFullPathName());
+  listing->setProperty("pedals", out);
+  return juce::var(listing.get());
 }
 
 juce::var TONE3000Processor::loadLocalPedal(const juce::File& source,
@@ -647,7 +655,7 @@ juce::var TONE3000Processor::loadLocalPedal(const juce::File& source,
   if (!model.isObject())
     return localToneError(title, error);
   return finishLocalToneLoad(title, {model}, {}, 1, targetInsertId, {}, info.colour,
-                             stashLocalArtwork(encodePedalArtwork(source)));
+                             stashLocalArtwork(encodeArtwork(pedalPicture(source))));
 }
 
 juce::var TONE3000Processor::loadLocalToneUrls(const juce::Array<juce::URL>& sources,

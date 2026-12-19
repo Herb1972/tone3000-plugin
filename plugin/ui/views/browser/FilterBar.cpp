@@ -126,6 +126,18 @@ void FilterBar::buildChips() {
   profile_->leadingAvatar();
   loadAvatar();
 
+  pedals_ = std::make_unique<FilterChip>("My Pedals");
+  pedals_->setLeadingSvg(gear::kPedal);
+  pedals_->setToggleable(true);
+  pedals_->setHelpText(help::text(help::Key::browserPedals));
+  pedals_->onPress = [this] {
+    state_.pedals = !state_.pedals;
+    closeMenu();
+    refreshChips();
+    if (onChange) onChange();
+  };
+  row_.addChildComponent(*pedals_);
+
   for (const auto& filter : labels::gearFilters()) {
     auto chip = std::make_unique<FilterChip>(filter.label);
     chip->setLeadingSvg(gear::svgFor(filter.id));
@@ -133,7 +145,8 @@ void FilterBar::buildChips() {
     chip->setHelpText(help::text(help::Key::browserGear));
     chip->setDescription(juce::String::fromUTF8(filter.description));  // screen readers only
     chip->onPress = [this, id = juce::String(filter.id), label = juce::String(filter.label)] {
-      query_.gear = query_.gear == id ? juce::String() : id;
+      // From the pedals, the chip goes to its tones even when it was set.
+      query_.gear = query_.gear == id && !state_.pedals ? juce::String() : id;
       help::announce(query_.gear.isEmpty() ? "Showing all gear types. Loading tones."
                                           : "Filtering tones by " + label + ". Loading tones.");
       changed();
@@ -168,6 +181,7 @@ void FilterBar::setAudioMode(bool audio) {
 }
 
 void FilterBar::changed() {
+  state_.pedals = false;
   closeMenu();
   refreshChips();
   if (onChange) onChange();
@@ -188,9 +202,11 @@ void FilterBar::setExpanded(bool expanded) {
 
 // Every chip's label / active state from the query, then the row.
 void FilterBar::refreshChips() {
+  pedals_->setActive(state_.pedals);
+  pedals_->setToggleState(state_.pedals, juce::dontSendNotification);
   const auto& gearFilters = labels::gearFilters();
   for (size_t i = 0; i < gear_.size(); ++i) {
-    const bool active = query_.gear == gearFilters[i].id;
+    const bool active = !state_.pedals && query_.gear == gearFilters[i].id;
     gear_[i]->setActive(active);
     gear_[i]->setToggleState(active, juce::dontSendNotification);
   }
@@ -263,6 +279,7 @@ void FilterBar::layoutChips() {
         order.push_back(chip);
     order.insert(order.end(), {verified_.get(), profile_.get()});
   }
+  order.push_back(pedals_.get());
   const auto& gearFilters = labels::gearFilters();
   for (size_t i = 0; i < gear_.size(); ++i)
     if (!audio_ || gearOnly_ || AudioSearch::offersGear(gearFilters[i].id)) order.push_back(gear_[i].get());

@@ -11,7 +11,10 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <optional>
+
 #include "EnergyGlow.h"
+#include "PedalFace.h"
 #include "services/ImageLoader.h"
 
 namespace t3k::ui {
@@ -24,6 +27,8 @@ public:
   // gallery tiles pin it to 64.
   void setTone(const juce::String& imageUrl, const juce::String& gear, bool local,
                int glyphSize = 0);
+  // A pedal block: its own picture when it has one, else its drawn face.
+  void setPedal(const juce::String& imageUrl, PedalFace face);
   // Clip to rounded corners (the tile's overflow: hidden face).
   void setCornerRadius(float radius);
   // Inset energy glow composited over the art (screen blend).
@@ -33,6 +38,7 @@ public:
   void resized() override { base_ = {}; }
 
 private:
+  void load(const juce::String& imageUrl);
   // The cover-fitted art (or SURFACE + glyph) rasterised once at this size
   // and pixel scale, so a glow level change is a copy + border-band pass.
   void rebuildBase(float scale);
@@ -42,6 +48,7 @@ private:
   juce::String url_, gear_;
   bool local_ = false;
   int glyphSize_ = 0;
+  std::optional<PedalFace> pedal_;
   float corner_ = 0.0f;
   juce::Image image_;
   juce::Image base_, composited_;
