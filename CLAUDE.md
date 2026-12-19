@@ -1,9 +1,11 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: aktiv · Stand: 2026-12-19 · v0.0.14 + Stall-Recover-Patch ist Herbs Starter in der Leiste, Puffer 128
+Status: aktiv · Stand: 2026-12-20 · Herbs Starter: v0.0.14 + Stall-Recover; Pedal-Version (`v0.0.14-pedale`) zum Testen installiert
 
 ## Richtung seit 2026-11-08
-Keine Effektblock-Entwicklung mehr (#141/#142 ohne Reaktion, #143
+**Seit 2026-12-19 wieder Effekte, nur für Herb** (kein Upstream, kein
+Hochladen): regelbare Pedale als JSFX-Dateien, siehe Branch `v0.0.14-pedale`
+und `docs/pedale.md`. Sonst gilt: keine Effektblock-Entwicklung (#141/#142 ohne Reaktion, #143
 unbeantwortet; vicaub schloss #208 am 07.10. zugunsten von #143). Ziel:
 aktuelles Upstream bauen, live stabil spielen. Drumherum eigene Projekte:
 `~/projekte/tone3000-watch` (Absturz-/Xrun-Wächter, Auto-Neustart,
@@ -17,7 +19,16 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 `docs/tone3000-effekte-konzept.md`, `docs/effekte-inventar.md`.
 
 ## Branches
-- `v0.0.14-stall-recover` — **ausgecheckt, Herbs Starter** (Leiste, seit 2026-12-19): Tag
+- `v0.0.14-pedale` — **ausgecheckt, Testversion**: `v0.0.14-stall-recover` +
+  Pedal-Blöcke (Format `jsfx`, gerechnet von ysfx v0.0.47). Kern:
+  `PedalEngine`, `ui/model/PedalControl`, `PedalPanel`, `PedalFace`,
+  `PedalShelf`; in Upstream-Dateien nur Haken. Installiert als
+  `~/.local/bin/TONE3000-pedale` (Menü „TONE3000 (Pedale, Test)"), Pedale in
+  `~/.config/TONE3000/Pedals/`. Sicherung: `~/tone3000-backup-vor-pedalen-2026-12-20/`.
+  Referenz für den Nulltest: `test/reference/effects/`.
+  Bei Upstream-Updates diesen Branch mitziehen, danach `DspTests` und
+  `UiTestbed --selftest` (`-DT3K_BUILD_UI_TESTBED=ON`, unter `xvfb-run`).
+- `v0.0.14-stall-recover` — **Herbs Starter** (Leiste, seit 2026-12-19): Tag
   v0.0.14 + `T3K_ALSA_STALL_RECOVER` (passt unverändert auf JUCE 9.0.7;
   `T3K_ALSA_CLOSE_STUCK_TIMEOUT` steckt jetzt in JUCE). Build `build-0.0.14/`,
   installiert als `~/.local/bin/TONE3000-entstoert` (`tone3000-entstoert.desktop`).
@@ -45,8 +56,8 @@ cmake -B release-build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_TOOLCHAIN_FILE=cmake/linux-toolchain.cmake      # holt JUCE nach libs/
 cmake --build release-build -j8                           # ~5 min
 ./release-build/test/DspTests_artefacts/Release/DspTests  # ~95 s
-# Tests mit XDG_CONFIG_HOME=<leerer Ordner> starten: sie schreiben sonst in
-# Herbs LocalModels/ (das App-Log liegt evtl. trotzdem in ~/.config/TONE3000)
+# Tests mit HOME=<leerer Ordner> starten: sie schreiben sonst in Herbs
+# LocalModels/ und Log (XDG_CONFIG_HOME wirkt nicht, JUCE nimmt $HOME)
 ```
 Kein npm-Schritt mehr. `build/` enthält noch den alten Effektblock-Build
 (0.0.9); für `effect-blocks` gilt der Quickstart in dessen CLAUDE.md.
@@ -97,8 +108,10 @@ v0.0.14 vom 15.12.: Hallfahnen im eigenen Thread (#310/#321, schloss #246),
 schnellere A2-Engine, lückenloser Preset-Wechsel, Preset-ZIP-Sicherung.
 
 ## Nächste Schritte
+0. Herb testet die Pedal-Version (Klang, Regelbereiche, Puffer 128). Nach Ok:
+   Leisten-Icon umstellen, Plugins für Reaper bauen, P500.
 1. Herb spielt 0.0.14 (Puffer 128, Hall-Presets, Preset-Wechsel); danach
-   `grep stall ~/.config/TONE3000/TONE3000.log`. Gut:
+   `grep "stream stalled" ~/.config/TONE3000/TONE3000.log` (nicht `stall`: trifft „installed"). Gut:
    Plugins nachziehen, dann P500 (wartet auf Herb).
 2. Hält der Patch: Issue-Entwurf (NAM-GUI-Doku) um Patch und Messung
    ergänzen, mit Herbs Ok posten.
