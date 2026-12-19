@@ -98,6 +98,7 @@ private:
   void syncMeta();
   void syncModelSelect();
   void syncCentre();
+  void syncPedalPresets();
   void setBodyView();
   void setShowEq(bool show);
   void setShowInfo(bool show);

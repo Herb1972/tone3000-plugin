@@ -41,6 +41,12 @@ public:
   std::string loadTone(const juce::String&, const std::string&) override { return {}; }
   juce::var loadLocalTonePath(const juce::File&, const std::string&) override;
   juce::var listPedals() override;
+  juce::var listPedalPresets(const std::string& blockId) override;
+  bool savePedalPreset(const std::string& blockId, const juce::String& name) override;
+  bool loadPedalPreset(const std::string& blockId, const juce::String& name) override;
+  bool deletePedalPreset(const std::string& blockId, const juce::String& name) override;
+  juce::StringArray pedalPresets{"Slow Jet", "Wide"};
+  juce::String activePedalPreset{"Wide"};
   // The last path and target loadLocalTonePath was given.
   juce::File lastLocalPath;
   std::string lastLocalTarget;

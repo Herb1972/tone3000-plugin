@@ -32,6 +32,10 @@ public:
   juce::var loadLocalToneUrls(const juce::Array<juce::URL>& sources,
                               const std::string& targetInsertId) override;
   juce::var listPedals() override;
+  juce::var listPedalPresets(const std::string& blockId) override;
+  bool savePedalPreset(const std::string& blockId, const juce::String& name) override;
+  bool loadPedalPreset(const std::string& blockId, const juce::String& name) override;
+  bool deletePedalPreset(const std::string& blockId, const juce::String& name) override;
   bool swapTone(const std::string& blockId, const juce::String& toneJson) override;
   bool beginAudition(const juce::String& toneJson, const std::string& targetId) override;
   bool commitAudition() override;

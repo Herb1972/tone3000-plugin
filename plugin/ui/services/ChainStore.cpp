@@ -216,6 +216,18 @@ void ChainStore::setBlockParam(const std::string& blockId, const juce::String& p
   backend_.setBlockParam(blockId, param, value);
 }
 
+bool ChainStore::savePedalPreset(const std::string& blockId, const juce::String& name) {
+  return run([&] { return backend_.savePedalPreset(blockId, name); });
+}
+
+bool ChainStore::loadPedalPreset(const std::string& blockId, const juce::String& name) {
+  return run([&] { return backend_.loadPedalPreset(blockId, name); });
+}
+
+bool ChainStore::deletePedalPreset(const std::string& blockId, const juce::String& name) {
+  return run([&] { return backend_.deletePedalPreset(blockId, name); });
+}
+
 void ChainStore::setBlockEqBand(const std::string& blockId, int bandIndex, const EqBand& band) {
   backend_.setBlockEqBand(blockId, bandIndex, band.toVar());
 }

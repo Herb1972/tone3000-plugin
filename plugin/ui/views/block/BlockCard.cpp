@@ -274,6 +274,17 @@ void BlockCard::buildBody() {
   pedal_.onChange = [this](const juce::String& id, double value) {
     services_.chain.setBlockParam(block_.blockId, id, value);
   };
+  auto& presets = pedal_.presetMenu();
+  presets.onLoad = [this](const juce::String& name) { services_.chain.loadPedalPreset(block_.blockId, name); };
+  presets.onSave = [this](const juce::String& name) {
+    services_.toast.show(services_.chain.savePedalPreset(block_.blockId, name) ? "Pedal Preset Saved"
+                                                                             : "Couldn't save the pedal preset");
+    syncPedalPresets();
+  };
+  presets.onDelete = [this](const juce::String& name) {
+    if (services_.chain.deletePedalPreset(block_.blockId, name)) help::announce("Deleted " + name);
+    syncPedalPresets();
+  };
   body_.addChildComponent(pedal_);
 
   body_.addChildComponent(infoBusy_);
@@ -356,7 +367,10 @@ void BlockCard::syncFromBlock() {
 
   if (block_.tone.isPedal()) image_.setPedal(block_.tone.artwork(), PedalFace::of(block_));
   else image_.setTone(block_.tone.artwork(), block_.tone.gear, block_.tone.local);
-  if (!block_.params.pedal.empty()) pedal_.set(block_.tone.title, block_.params.pedal);
+  if (!block_.params.pedal.empty()) {
+    pedal_.set(block_.tone.title, block_.params.pedal);
+    syncPedalPresets();
+  }
   syncCentre();
   const bool busy = modelBusy() || block_.loadFailed;
   image_.setAlpha(busy ? kImageBusyOpacity : 1.0f);
@@ -565,6 +579,10 @@ void BlockCard::setShowInfo(bool show) {
   setBodyView();
   if (onInfoVisible) onInfoVisible(showInfo_);
   if (showInfo_ && !infoLoading_ && info_.hasKeyboardFocus(false)) meta_.info().focusContent();
+}
+
+void BlockCard::syncPedalPresets() {
+  pedal_.setPresets(PedalPreset::parse(services_.chain.pedalPresets(block_.blockId)));
 }
 
 // The centre column: the pedal's knobs, or artwork, details and picker.

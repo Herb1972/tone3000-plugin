@@ -3,6 +3,8 @@
 #include <algorithm>
 
 #include "core/Fonts.h"
+#include "core/Help.h"
+#include "core/Icons.h"
 #include "core/Paint.h"
 #include "core/Theme.h"
 
@@ -12,6 +14,7 @@ namespace {
 constexpr float kNamePx = 16;
 constexpr int kRowGap = 18;
 constexpr int kTopPad = 14;
+constexpr int kPresetWidth = 150;
 
 KnobScale scaleFor(const PedalControl& c) {
   KnobScale s;
@@ -23,10 +26,48 @@ KnobScale scaleFor(const PedalControl& c) {
 }
 }  // namespace
 
-PedalPanel::PedalPanel() : AccessibleGroup("Pedal") {
+// "Presets" (or the one in force) with a ▾, outlined like the filter chips.
+class PedalPanel::PresetButton : public Clickable {
+public:
+  PresetButton() {
+    setHelpText(help::text(help::Key::pedalPresets));
+    setMouseCursor(juce::MouseCursor::PointingHandCursor);
+  }
+  void set(const juce::String& active) {
+    active_ = active;
+    setTitle(active.isEmpty() ? juce::String("Pedal presets") : "Pedal presets: " + active);
+    repaint();
+  }
+  void paintButton(juce::Graphics& g, bool, bool) override {
+    const auto box = getLocalBounds();
+    paint::border(g, box.toFloat(), box.getHeight() / 2.0f, theme::kBorder);
+    const auto colour = active_.isEmpty() ? theme::kGray : theme::kWhite;
+    paint::text(g, active_.isEmpty() ? juce::String("Presets") : active_, box.withTrimmedLeft(12).withTrimmedRight(28),
+                Fonts::sans(13), colour);
+    Icons::draw(g, Icon::ChevronDown, juce::Rectangle<float>(14, 14).withCentre({box.getRight() - 16.0f, box.toFloat().getCentreY()}),
+                theme::kGray);
+  }
+
+private:
+  juce::String active_;
+};
+
+PedalPanel::PedalPanel() : AccessibleGroup("Pedal"), presetButton_(std::make_unique<PresetButton>()) {
+  presetButton_->onClick = [this] {
+    if (menu_.isOpen()) menu_.dismiss();
+    else menu_.show(*presetButton_);
+  };
+  addAndMakeVisible(*presetButton_);
   scroller_.setViewedComponent(&grid_, false);
   scroller_.setFocusMargin(kRowGap);
   addAndMakeVisible(scroller_);
+}
+
+PedalPanel::~PedalPanel() = default;
+
+void PedalPanel::setPresets(std::vector<PedalPreset> presets) {
+  presetButton_->set(PedalPreset::activeIn(presets));
+  menu_.setPresets(std::move(presets));
 }
 
 void PedalPanel::set(const juce::String& name, const std::vector<PedalControl>& controls) {
@@ -72,6 +113,7 @@ void PedalPanel::paint(juce::Graphics& g) {
 // Rows are centred: three knobs sit in the middle, not at the left.
 void PedalPanel::resized() {
   const auto area = getLocalBounds().withTrimmedTop(kTitleHeight);
+  presetButton_->setBounds(getWidth() - kPresetWidth, 0, kPresetWidth, kTitleHeight);
   scroller_.setBounds(area);
   const int count = static_cast<int>(slots_.size());
   if (count == 0 || area.isEmpty()) return;

@@ -186,6 +186,26 @@ juce::var MockBackend::listPedals() {
   return obj({{"folder", "/pedals"}, {"pedals", pedals}});
 }
 
+juce::var MockBackend::listPedalPresets(const std::string&) {
+  juce::Array<juce::var> out;
+  for (const auto& name : pedalPresets) out.add(obj({{"name", name}, {"active", name == activePedalPreset}}));
+  return out;
+}
+bool MockBackend::savePedalPreset(const std::string&, const juce::String& name) {
+  pedalPresets.addIfNotAlreadyThere(name);
+  activePedalPreset = name;
+  return true;
+}
+bool MockBackend::loadPedalPreset(const std::string&, const juce::String& name) {
+  activePedalPreset = name;
+  bumpChain();
+  return true;
+}
+bool MockBackend::deletePedalPreset(const std::string&, const juce::String& name) {
+  pedalPresets.removeString(name);
+  return true;
+}
+
 juce::var MockBackend::loadLocalTonePath(const juce::File& source, const std::string& target) {
   lastLocalPath = source;
   lastLocalTarget = target;

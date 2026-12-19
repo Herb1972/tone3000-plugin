@@ -162,6 +162,11 @@ const std::map<juce::String, Drive>& drives() {
       {"main-detail-local", [](PluginRoot&, MockBackend&) { wait(300); }},
       {"main-detail-local-matched", [](PluginRoot&, MockBackend&) { wait(300); }},
       {"main-detail-pedal", [](PluginRoot&, MockBackend&) { wait(300); }},
+      {"main-detail-pedal-presets",
+       [](PluginRoot& root, MockBackend&) {
+         clickByHelp(root, "Pedal Presets:");
+         wait(300);
+       }},
       {"main-detail-pedal-failed", [](PluginRoot&, MockBackend&) { wait(300); }},
       {"main-pedal", [](PluginRoot&, MockBackend&) { wait(300); }},
       {"browser-pedals",

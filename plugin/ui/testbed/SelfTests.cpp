@@ -4688,6 +4688,33 @@ struct PedalTests : juce::UnitTest {
       LiveScenario::pump(30);
       expect(first != nullptr);
 
+      beginTest("the preset menu saves, loads and deletes");
+      const auto titled = [&live](const juce::String& title) {
+        return drive::find(live.root(), [&](juce::Component& c) {
+          return dynamic_cast<Clickable*>(&c) != nullptr && c.getTitle() == title && c.isShowing();
+        });
+      };
+      const auto press = [&](const juce::String& title) {
+        auto* target = titled(title);
+        expect(target != nullptr, title);
+        if (target != nullptr) drive::click(live.root(), *target);
+        LiveScenario::pump(50);
+      };
+      press("Pedal presets: Wide");
+      press("Slow Jet");
+      expectEquals(live.backend->activePedalPreset, juce::String("Slow Jet"));
+      press("Pedal presets: Slow Jet");
+      if (auto* field = drive::inputTitled(live.root(), "Preset name")) field->setText("Mine", true);
+      if (auto* save = drive::buttonNamed(live.root(), "Save")) drive::click(live.root(), *save);
+      LiveScenario::pump(50);
+      expect(live.backend->pedalPresets.contains("Mine"));
+      press("Pedal presets: Mine");
+      press("Delete Mine");
+      expect(!live.backend->pedalPresets.contains("Mine"));
+      expect(titled("Slow Jet") != nullptr, "the menu stays open");
+      press("Default");
+      expect(live.backend->activePedalPreset.isEmpty());
+
       beginTest("its swap opens the pedals, and a pick replaces it");
       auto& flow = live.root().services().loadFlow;
       flow.select(ChainSide::left, "blk-2");

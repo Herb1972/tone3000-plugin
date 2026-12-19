@@ -76,6 +76,11 @@ public:
   void setBlockParam(const std::string& blockId, const juce::String& param, bool value) {
     setBlockParam(blockId, param, value ? 1.0 : 0.0);
   }
+  // A pedal's own presets (Backend::listPedalPresets).
+  juce::var pedalPresets(const std::string& blockId) { return backend_.listPedalPresets(blockId); }
+  bool savePedalPreset(const std::string& blockId, const juce::String& name);
+  bool loadPedalPreset(const std::string& blockId, const juce::String& name);
+  bool deletePedalPreset(const std::string& blockId, const juce::String& name);
   void setBlockEqBand(const std::string& blockId, int bandIndex, const EqBand& band);
   bool setBlockEqEnabled(const std::string& blockId, bool enabled);
   bool setBlockEqPre(const std::string& blockId, bool pre);

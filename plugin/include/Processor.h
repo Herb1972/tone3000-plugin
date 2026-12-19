@@ -116,6 +116,17 @@ public:
       { folder, pedals: [{ name, path, controls[, color][, image] }] }, by
       name. A pick loads through loadLocalTonePath like any local file. */
   static juce::var listPedals();
+
+  /** A pedal's own presets (PedalPresets.cpp): its control values and Mix by
+      name, shared by every block running that pedal. [{ name, active }], the
+      active one being what the controls stand at. */
+  juce::var listPedalPresets(const std::string& blockId);
+  /** An existing name is replaced. */
+  bool savePedalPreset(const std::string& blockId, const juce::String& name);
+  /** One undo step. "" = the pedal's defaults. */
+  bool loadPedalPreset(const std::string& blockId, const juce::String& name);
+  bool deletePedalPreset(const std::string& blockId, const juce::String& name);
+  ChainBlock* findPedalBlock(const std::string& blockId);
   static juce::File pedalsDir();
 
   /** URL sibling of loadLocalTonePath, for the iOS document picker.

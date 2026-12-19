@@ -442,3 +442,59 @@ TEST(PedalChainTest, PlaysInTheChain) {
   EXPECT_LT(low, high * 0.05f);
   EXPECT_TRUE(static_cast<bool>(proc.getChainState(-1)["stereoIrActive"]));
 }
+
+// A pedal's presets belong to the pedal: saved from one block, offered by
+// another, in another session; loading is one undo step.
+TEST(PedalPresetTest, SaveLoadReplaceDelete) {
+  const auto folder = TONE3000Processor::pedalsDir().getChildFile("Presets").getChildFile("Chorus");
+  folder.deleteRecursively();
+  {
+    ChainTestProcessor proc;
+    const auto id = addPedal(proc, "chorus");
+    ASSERT_TRUE(proc.setBlockParam(id, "slider2", 7.5));
+    ASSERT_TRUE(proc.setBlockParam(id, "mix", 0.6));
+    EXPECT_FALSE(proc.savePedalPreset(id, "  "));
+    EXPECT_TRUE(proc.savePedalPreset(id, "Wide / slow"));
+    EXPECT_FALSE(proc.savePedalPreset("no-such-block", "X"));
+  }
+  ChainTestProcessor proc;
+  const auto id = addPedal(proc, "chorus");
+  auto list = proc.listPedalPresets(id);
+  ASSERT_EQ(list.size(), 1);
+  EXPECT_EQ(list[0]["name"].toString(), "Wide / slow");
+  EXPECT_FALSE(static_cast<bool>(list[0]["active"]));
+
+  ASSERT_TRUE(proc.setBlockParam(id, "slider1", 2.0));
+  ASSERT_TRUE(proc.loadPedalPreset(id, "Wide / slow"));
+  auto row = pedalRow(proc.getChainState(-1));
+  EXPECT_DOUBLE_EQ(valueOf(row, "slider2"), 7.5);
+  EXPECT_DOUBLE_EQ(valueOf(row, "slider1"), 0.8) << "controls the preset has at default go back";
+  EXPECT_NEAR(static_cast<double>(row["params"]["mix"]), 0.6, 1e-6);
+  EXPECT_TRUE(static_cast<bool>(proc.listPedalPresets(id)[0]["active"]));
+
+  ASSERT_TRUE(proc.undoChain());
+  ASSERT_TRUE(settled(proc));
+  row = pedalRow(proc.getChainState(-1));
+  EXPECT_DOUBLE_EQ(valueOf(row, "slider2"), 3.0);
+  EXPECT_DOUBLE_EQ(valueOf(row, "slider1"), 2.0);
+
+  // Same name, other case: replaced, not doubled.
+  ASSERT_TRUE(proc.savePedalPreset(id, "wide / SLOW"));
+  EXPECT_EQ(proc.listPedalPresets(id).size(), 1);
+  EXPECT_TRUE(static_cast<bool>(proc.listPedalPresets(id)[0]["active"]));
+
+  ASSERT_TRUE(proc.loadPedalPreset(id, {}));
+  EXPECT_DOUBLE_EQ(valueOf(pedalRow(proc.getChainState(-1)), "slider1"), 0.8);
+  EXPECT_FALSE(proc.loadPedalPreset(id, "unknown"));
+
+  // Another pedal has presets of its own.
+  proc.loadLocalTonePath(shippedPedal("flanger"), id);
+  ASSERT_TRUE(settled(proc));
+  EXPECT_EQ(proc.listPedalPresets(id).size(), 0);
+  EXPECT_FALSE(proc.deletePedalPreset(id, "wide / SLOW"));
+  proc.loadLocalTonePath(shippedPedal("chorus"), id);
+  ASSERT_TRUE(settled(proc));
+  EXPECT_TRUE(proc.deletePedalPreset(id, "wide / SLOW"));
+  EXPECT_EQ(proc.listPedalPresets(id).size(), 0);
+  folder.deleteRecursively();
+}

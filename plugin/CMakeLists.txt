@@ -398,6 +398,7 @@ target_sources(${PROJECT_NAME}
         src/ProcessorModelLoader.cpp
         include/PedalEngine.h
         src/PedalEngine.cpp
+        src/PedalPresets.cpp
         include/ChainDomain.h
         include/NamEngine.h
         src/NamEngine.cpp

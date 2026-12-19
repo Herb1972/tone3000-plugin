@@ -36,7 +36,7 @@ enum class Key {
   // Sign-in screen
   signInBack, signInCopyLink, signInPhone, signInNewCode, signInRetry, signInDismiss,
   // Chain gallery
-  addTile, addPedalTile, closeToneBrowser, copyBlock, pasteBlock, loadFileTile, loadFolderTile, blockPower,
+  addTile, addPedalTile, pedalPresets, closeToneBrowser, copyBlock, pasteBlock, loadFileTile, loadFolderTile, blockPower,
   retryLoad, swapTone, removeBlock, panLeft, panRight, panLink, monoSum, panMonoSum, soloLeft,
   soloRight, invertLeft, invertRight, swapChains, routingGap, branchJunction, mergeJunction,
   branchHere, mergeHere, mergedSum, panMerged, alignDeckMerged,

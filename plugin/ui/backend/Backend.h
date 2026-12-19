@@ -51,6 +51,12 @@ public:
                                       const std::string& targetInsertId) = 0;
   // The user's pedal files: { folder, pedals: [{ name, path, controls[, color][, image] }] }.
   virtual juce::var listPedals() = 0;
+  // The presets of the pedal a block runs: [{ name, active }]. Loading "" is
+  // its defaults; saving an existing name replaces it.
+  virtual juce::var listPedalPresets(const std::string& blockId) = 0;
+  virtual bool savePedalPreset(const std::string& blockId, const juce::String& name) = 0;
+  virtual bool loadPedalPreset(const std::string& blockId, const juce::String& name) = 0;
+  virtual bool deletePedalPreset(const std::string& blockId, const juce::String& name) = 0;
   virtual bool swapTone(const std::string& blockId, const juce::String& toneJson) = 0;
   // Audition (see ToneAudition): play a tone at `targetId` (an insert slot
   // or a tone block) without making it part of the chain, then keep it or

@@ -31,3 +31,14 @@ slider2 ? ( spl0 = max(-1, min(1, spl0)); spl1 = max(-1, min(1, spl1)); );
 - Presets enthalten die Pedaldatei. JSFX ist Programmcode: nur Dateien aus
   vertrauter Quelle laden.
 - Stereo-Effekte gehören hinter das letzte Amp-Modell, davor wird mono daraus.
+
+## Presets je Pedal
+
+In der Reglerkarte oben rechts („Presets"): Namen eintippen, Save. Gespeichert
+werden alle Regler und der Mix (nicht In/Out/EQ). Gleicher Name überschreibt,
+„Default" stellt die Vorgaben der Datei wieder her, Laden ist ein Undo-Schritt.
+
+Ablage: `~/.config/TONE3000/Pedals/Presets/<Pedalname>/<Name>.json`. Die
+Zuordnung läuft über den Namen in der `desc:`-Zeile: wer das Pedal umbenennt,
+muss den Ordner mit umbenennen. Code: `plugin/src/PedalPresets.cpp`,
+`plugin/ui/views/block/PedalPresetMenu.*`.

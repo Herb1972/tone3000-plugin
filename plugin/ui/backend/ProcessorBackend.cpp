@@ -65,6 +65,18 @@ juce::var ProcessorBackend::loadLocalToneUrls(const juce::Array<juce::URL>& sour
   return processor_.loadLocalToneUrls(sources, targetInsertId);
 }
 juce::var ProcessorBackend::listPedals() { return TONE3000Processor::listPedals(); }
+juce::var ProcessorBackend::listPedalPresets(const std::string& blockId) {
+  return processor_.listPedalPresets(blockId);
+}
+bool ProcessorBackend::savePedalPreset(const std::string& blockId, const juce::String& name) {
+  return processor_.savePedalPreset(blockId, name);
+}
+bool ProcessorBackend::loadPedalPreset(const std::string& blockId, const juce::String& name) {
+  return processor_.loadPedalPreset(blockId, name);
+}
+bool ProcessorBackend::deletePedalPreset(const std::string& blockId, const juce::String& name) {
+  return processor_.deletePedalPreset(blockId, name);
+}
 bool ProcessorBackend::swapTone(const std::string& blockId, const juce::String& toneJson) {
   return processor_.swapTone(blockId, toneJson);
 }
