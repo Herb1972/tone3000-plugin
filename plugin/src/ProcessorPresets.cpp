@@ -275,7 +275,7 @@ void TONE3000Processor::buildStagedPreset(const std::shared_ptr<StagedPreset>& s
     if (presetStageGeneration.load() != staged->generation)
       return;  // superseded
     const juce::String filename = "model " + juce::String(engine.modelId) +
-                                  (engine.type == ChainBlockType::NAM ? ".nam" : ".wav");
+                                  modelFileSuffix(engine.type);
     engine.prepared =
         prepareBlockModelOffThread(engine.type, engine.bytes, filename, engine.slimSize);
     std::vector<uint8_t>().swap(engine.bytes);

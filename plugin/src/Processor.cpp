@@ -636,6 +636,8 @@ void TONE3000Processor::prepareChain(std::vector<std::unique_ptr<ChainBlock>>& b
       } else {
         DBG("Warning: NAM block " << block->id << " has no engine to prepare");
       }
+    } else if (block->type == ChainBlockType::PEDAL && block->pedalEngine != nullptr) {
+      block->pedalEngine->prepare(chainRate, domainBlockSize);
     } else if (block->type == ChainBlockType::IR && block->convolverMono != nullptr) {
       // Convolvers always run at the base rate behind the block's island
       // (see ChainBlock::irBaseRateIsland), so their spec only tracks the
@@ -693,12 +695,16 @@ void TONE3000Processor::prepareBlockForChainRate(ChainBlock& block) {
 // See the declaration. Every lane is scanned regardless of stereo mode:
 // counting a disabled right lane's IR is a harmless over-report, and it means
 // stereo toggles can never truncate a host's tail rendering mid-session.
+static constexpr double kPedalTailSeconds = 5.0;
 void TONE3000Processor::refreshIrTailLength() {
   int maxSamples = 0;
   for (const auto& l : lanes)
     for (const auto& b : l)
       if (b->type == ChainBlockType::IR && b->convolverMono != nullptr)
         maxSamples = std::max(maxSamples, b->irLengthBaseSamples);
+      else if (b->type == ChainBlockType::PEDAL && b->pedalEngine != nullptr)
+        // A file doesn't say how long it rings; enough for a long reverb.
+        maxSamples = std::max(maxSamples, static_cast<int>(kPedalTailSeconds * kChainBaseSampleRate));
   irTailBaseSamples.store(maxSamples);
 }
 
@@ -1266,6 +1272,8 @@ void TONE3000Processor::processLane(ChainSide side, juce::AudioBuffer<float>& bu
       block->inputMeterDb.store(-60.0f);
       block->outputMeterDbL.store(-60.0f);
       block->outputMeterDbR.store(-60.0f);
+      if (block->pedalEngine != nullptr)
+        block->pedalEngine->markIdle();
       if (block->spectrum.isEnabled())
         block->spectrum.pushSamples(buffer.getReadPointer(0),
                                     numChannels > 1 ? buffer.getReadPointer(1) : nullptr,
@@ -1273,7 +1281,10 @@ void TONE3000Processor::processLane(ChainSide side, juce::AudioBuffer<float>& bu
       continue;
     }
 
-    T3K_PROFILE_STAGE(block->type == ChainBlockType::NAM ? "NamBlock" : "IrBlock", idx);
+    T3K_PROFILE_STAGE(block->type == ChainBlockType::NAM     ? "NamBlock"
+                      : block->type == ChainBlockType::PEDAL ? "PedalBlock"
+                                                             : "IrBlock",
+                      idx);
     // Prepare dry copy before processing for mix (reuse the lane's scratch)
     jassert(dryScratch.getNumChannels() >= numChannels);
     jassert(dryScratch.getNumSamples() >= numSamples);
@@ -1421,6 +1432,21 @@ void TONE3000Processor::processLane(ChainSide side, juce::AudioBuffer<float>& bu
         if (numChannels > 1) {
           buffer.copyFrom(1, 0, dryScratch, 1, 0, numSamples);
         }
+        continue;
+      }
+    } else if (block->type == ChainBlockType::PEDAL && block->pedalEngine != nullptr) {
+      // A pedal runs at the chain rate on whatever the lane carries, one
+      // channel or two. Code that puts out NaN would poison everything after
+      // it and never recover, so the block drops out like a NAM that throws;
+      // the retry badge reloads it.
+      if (!block->pedalEngine->process(buffer.getArrayOfWritePointers(), numChannels, numSamples,
+                                       rtDualMono)) {
+        block->loaded = false;
+        block->loadFailed = true;
+        block->rtProcessingFailed.store(true);
+        bumpChainRevision();
+        for (int ch = 0; ch < numChannels; ++ch)
+          buffer.copyFrom(ch, 0, dryScratch, ch, 0, numSamples);
         continue;
       }
     } else if (block->type == ChainBlockType::IR && block->convolverMono != nullptr) {

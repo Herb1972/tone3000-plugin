@@ -201,6 +201,14 @@ juce::ValueTree TONE3000Processor::serializeBlockSettings(const ChainBlock& bloc
     blockState.setProperty("toneJson", block.toneJson, nullptr);
     blockState.setProperty("activeModelId", block.activeModelId, nullptr);
     blockState.appendChild(block.eq.toValueTree(), nullptr);
+    // Only the controls the user moved, by slider id; the file the preset
+    // embeds says where the others stand.
+    if (!block.pedalValues.empty()) {
+      juce::ValueTree pedal("Pedal");
+      for (const auto& [id, value] : block.pedalValues)
+        pedal.setProperty(id, value, nullptr);
+      blockState.appendChild(pedal, nullptr);
+    }
   }
 
   return blockState;
@@ -229,6 +237,13 @@ void TONE3000Processor::applyBlockSettings(ChainBlock& block, const juce::ValueT
     // duplicated, pasted and undo/preset-restored blocks, none of which
     // prepareChain has seen.
     block.eq.restoreFromValueTree(blockState.getChildWithName("Eq"));
+    block.pedalValues.clear();
+    const juce::ValueTree pedal = blockState.getChildWithName("Pedal");
+    for (int i = 0; i < pedal.getNumProperties(); ++i) {
+      const auto id = pedal.getPropertyName(i);
+      block.pedalValues[id.toString()] = static_cast<double>(pedal[id]);
+    }
+    block.applyPedalValues();  // an engine the restore keeps loaded
     prepareBlockForChainRate(block);
   }
 }

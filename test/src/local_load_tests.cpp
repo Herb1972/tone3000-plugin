@@ -185,7 +185,7 @@ TEST(LocalLoadTest, RejectsBadFilesAndSkipsThemInFolders) {
 
   res = proc.loadLocalTone("notes",
                            filesOf({fileEntry("notes.txt", juce::Base64::toBase64("hi", 2))}));
-  EXPECT_EQ(res["error"].toString(), juce::String("Only .nam and .wav files are supported"));
+  EXPECT_EQ(res["error"].toString(), juce::String("Only .nam, .wav and .jsfx files are supported"));
 
   // A rejected drop must not leave a block behind.
   EXPECT_TRUE(firstToneBlock(proc).isVoid());
@@ -382,7 +382,7 @@ TEST(LocalLoadTest, PathRejectsBadInputs) {
   ASSERT_TRUE(dir.getChildFile("notes.txt").replaceWithText("hi"));
 
   res = proc.loadLocalTonePath(dir.getChildFile("notes.txt"));
-  EXPECT_EQ(res["error"].toString(), juce::String("Only .nam and .wav files are supported"));
+  EXPECT_EQ(res["error"].toString(), juce::String("Only .nam, .wav and .jsfx files are supported"));
 
   // A folder whose only contents are unsupported types has nothing to load.
   res = proc.loadLocalTonePath(dir);
@@ -512,7 +512,7 @@ TEST(LocalLoadTest, UrlsSingleFileTitlesFromNameAndRejectBadInputs) {
   ASSERT_TRUE(dir.createDirectory().wasOk());
   ASSERT_TRUE(dir.getChildFile("notes.txt").replaceWithText("hi"));
   res = rejecting.loadLocalToneUrls({juce::URL(dir.getChildFile("notes.txt"))});
-  EXPECT_EQ(res["error"].toString(), juce::String("Only .nam and .wav files are supported"));
+  EXPECT_EQ(res["error"].toString(), juce::String("Only .nam, .wav and .jsfx files are supported"));
 
   // The folder cap (300 files) applies to a multi-select too. Nothing is read
   // before the cap fires, so the URLs need not exist.

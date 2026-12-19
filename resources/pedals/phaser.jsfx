@@ -1,0 +1,61 @@
+desc:Phaser
+//t3k: mix=100 color=#c08a2e
+//tags: modulation phaser
+//
+// Six first-order allpass stages in series, swept together by an LFO and
+// summed with the input: three notches that wander. The sweep starts at
+// 200 Hz and Depth opens it up to five octaves. Feedback around the stages
+// turns the space between the notches into peaks.
+//
+// Outputs input plus phased signal. In TONE3000 thin it with the block's Mix,
+// in REAPER with the FX wet knob.
+
+slider1:0.5<0.05,10,0.01:log>Rate (Hz)
+slider2:70<0,100,1>Depth (%)
+slider3:30<-95,95,1>Feedback (%)
+slider4:0<0,180,1>Spread (°)
+
+in_pin:left input
+in_pin:right input
+out_pin:left output
+out_pin:right output
+
+@init
+phase = 0;
+started = 0;
+glide = 1 - exp(-1 / (0.02 * srate));
+ceiling = 0.45 * srate;
+// Per channel, per stage: the previous input and output.
+l.s1.x = l.s2.x = l.s3.x = l.s4.x = l.s5.x = l.s6.x = 0;
+l.s1.y = l.s2.y = l.s3.y = l.s4.y = l.s5.y = l.s6.y = 0;
+r.s1.x = r.s2.x = r.s3.x = r.s4.x = r.s5.x = r.s6.x = 0;
+r.s1.y = r.s2.y = r.s3.y = r.s4.y = r.s5.y = r.s6.y = 0;
+l.out = r.out = 0;
+
+// y = a*x + x1 - a*y1: a quarter turn of phase exactly at the sweep frequency.
+function stage(v, a) instance(x, y) (
+  y = a * v + x - a * y;
+  x = v;
+  y;
+);
+function phased(in, lfo) instance(s1, s2, s3, s4, s5, s6, out) local(d, a) (
+  d = tan($pi * min(ceiling, 200 * 2 ^ (octaves * 0.5 * (lfo + 1))) / srate);
+  a = (1 - d) / (1 + d);
+  out = s6.stage(s5.stage(s4.stage(s3.stage(s2.stage(s1.stage(
+    in + feedback * out, a), a), a), a), a), a);
+  0.5 * (in + out);
+);
+
+@slider
+phaseStep = 2 * $pi * slider1 / srate;
+octavesTo = 5 * slider2 * 0.01;
+feedback = slider3 * 0.01;
+spread = slider4 * $pi / 180;
+!started ? ( octaves = octavesTo; started = 1; );
+
+@sample
+octaves += glide * (octavesTo - octaves);
+spl0 = l.phased(spl0, sin(phase));
+spl1 = r.phased(spl1, sin(phase + spread));
+phase += phaseStep;
+phase >= 2 * $pi ? phase -= 2 * $pi;

@@ -1,0 +1,66 @@
+desc:Delay
+//t3k: mix=35 color=#7a5cb0
+//tags: delay
+//
+// An echo with a lowpass inside the feedback loop, so every repeat comes back
+// darker, like tape or a bucket-brigade pedal. Left and right keep apart.
+//
+// Outputs the repeats alone. In TONE3000 the block's Mix is the amount, in
+// REAPER the FX wet knob.
+
+slider1:350<10,2000,1:log>Time (ms)
+slider2:35<0,95,1>Feedback (%)
+slider3:4000<500,12000,10:log>Tone (Hz)
+
+in_pin:left input
+in_pin:right input
+out_pin:left output
+out_pin:right output
+
+options:maxmem=4194304 prealloc=*
+
+@init
+len = 64;
+while (len < srate * 2 + 8) ( len *= 2; );
+mask = len - 1;
+bufL = 0;
+bufR = len;
+w = 0;
+// How much of the line has been written. Reads beyond it are silence, which
+// saves clearing megabytes when the pedal is switched back on.
+filled = 0;
+toneL = toneR = 0;
+started = 0;
+glide = 1 - exp(-1 / (0.05 * srate));
+
+function at(buf, i) (
+  i > filled ? 0 : buf[(w - i) & mask];
+);
+// 4-point (Catmull-Rom) read; the newest sample in the line is 1 behind.
+function tap(buf, d) local(n, f, y0, y1, y2, y3) (
+  n = d | 0;
+  f = d - n;
+  y0 = at(buf, n);
+  y1 = at(buf, n + 1);
+  y2 = at(buf, n + 2);
+  y3 = at(buf, n + 3);
+  (((0.5 * (y3 - y0) + 1.5 * (y1 - y2)) * f + y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3) * f
+    + 0.5 * (y2 - y0)) * f + y1;
+);
+
+@slider
+timeTo = slider1 * 0.001 * srate;
+feedback = slider2 * 0.01;
+tone = 1 - exp(-2 * $pi * slider3 / srate);
+!started ? ( time = timeTo; started = 1; );
+
+@sample
+time += glide * (timeTo - time);
+toneL += tone * (tap(bufL, time) - toneL);
+toneR += tone * (tap(bufR, time) - toneR);
+bufL[w] = spl0 + feedback * toneL;
+bufR[w] = spl1 + feedback * toneR;
+w = (w + 1) & mask;
+filled = min(filled + 1, len - 1);
+spl0 = toneL;
+spl1 = toneR;

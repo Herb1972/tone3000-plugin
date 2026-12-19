@@ -192,6 +192,7 @@ juce::File stashFile(juce::uint64 hash, size_t size, const juce::String& extensi
 // pickers, plugin/ui/services/LocalFiles).
 constexpr juce::int64 kMaxLocalFileBytes = 50 * 1024 * 1024;
 constexpr int kMaxFolderModels = 300;
+constexpr juce::int64 kMaxPedalFileBytes = 1024 * 1024;  // source text
 
 // Best-effort catalog gear id ("amp", "amp-cab", "cab", "pedal", "outboard")
 // for a local NAM file, from the trainer-written `metadata.gear_type`. The
@@ -239,8 +240,9 @@ juce::var stashLocalBytes(const juce::String& filename, juce::MemoryOutputStream
 
   const juce::String extension = filename.fromLastOccurrenceOf(".", false, false).toLowerCase();
   const bool isNam = extension == "nam";
-  if (!isNam && extension != "wav")
-    return fail("Only .nam and .wav files are supported");
+  const bool isPedal = extension == PedalEngine::kFormat;
+  if (!isNam && !isPedal && extension != "wav")
+    return fail("Only .nam, .wav and .jsfx files are supported");
 
   // Read while the file is open for validation anyway: its gear (see
   // localGearFromNamMetadata / localGearFromIr; "" when unknown) and its
@@ -258,6 +260,12 @@ juce::var stashLocalBytes(const juce::String& filename, juce::MemoryOutputStream
     } catch (const std::exception&) {
       return fail("Not a valid NAM file");
     }
+  } else if (isPedal) {
+    // Compiled here only to tell the author what is wrong with it.
+    juce::String pedalError;
+    if (PedalEngine::create(decoded.getData(), decoded.getDataSize(), pedalError) == nullptr)
+      return fail(pedalError);
+    gear = "pedal";
   } else {
     juce::AudioFormatManager formatManager;
     formatManager.registerBasicFormats();
@@ -384,6 +392,7 @@ int jpegSide(const uint8_t* data, size_t size) {
 // none it can read. `folder` or `cover` as .png, .jpg or .jpeg, matched by
 // lowercased name (see loadLocalTonePath); the first of that order wins.
 // Centre-cropped to a square, never upscaled; transparency lands on black.
+std::vector<uint8_t> encodeArtwork(const juce::File& source);
 std::vector<uint8_t> encodeFolderArtwork(const juce::File& folder) {
   static const juce::StringArray names{"folder.png", "folder.jpg", "folder.jpeg",
                                        "cover.png",  "cover.jpg",  "cover.jpeg"};
@@ -396,6 +405,19 @@ std::vector<uint8_t> encodeFolderArtwork(const juce::File& folder) {
       source = file;
     }
   }
+  return encodeArtwork(source);
+}
+
+// The image that sits beside a pedal file under its name ("chorus.png" next
+// to "chorus.jsfx").
+std::vector<uint8_t> encodePedalArtwork(const juce::File& pedal) {
+  for (const auto* extension : {".png", ".jpg", ".jpeg"})
+    if (const auto image = pedal.withFileExtension(extension); image.existsAsFile())
+      return encodeArtwork(image);
+  return {};
+}
+
+std::vector<uint8_t> encodeArtwork(const juce::File& source) {
   if (source == juce::File() || source.getSize() > kMaxArtworkSourceBytes)
     return {};
   const juce::Image image = juce::ImageFileFormat::loadFrom(source);
@@ -561,8 +583,14 @@ juce::var TONE3000Processor::loadLocalTonePath(const juce::File& source,
 
   const juce::String title = source.getFileNameWithoutExtension();
   const juce::String extension = source.getFileExtension().toLowerCase();
-  if (extension != ".nam" && extension != ".wav")
-    return localToneError(title, "Only .nam and .wav files are supported");
+  if (extension != ".nam" && extension != ".wav") {
+    // A pedal: a .jsfx file, or anything that reads like one (REAPER's own
+    // effects carry no extension, see PedalEngine::looksLikeJsfx).
+    const bool small = source.getSize() <= kMaxPedalFileBytes;
+    if (small && (extension == ".jsfx" || PedalEngine::looksLikeJsfx(source.loadFileAsString())))
+      return loadLocalPedal(source, targetInsertId);
+    return localToneError(title, "Only .nam, .wav and .jsfx files are supported");
+  }
   if (source.getSize() > kMaxLocalFileBytes)
     return localToneError(title, "File is too large");
 
@@ -572,6 +600,54 @@ juce::var TONE3000Processor::loadLocalTonePath(const juce::File& source,
     return localToneError(title, error);
 
   return finishLocalToneLoad(title, {model}, {}, 1, targetInsertId);
+}
+
+juce::File TONE3000Processor::pedalsDir() { return t3k::appdata::root().getChildFile("Pedals"); }
+
+juce::var TONE3000Processor::listPedals() {
+  struct Entry {
+    PedalInfo info;
+    juce::File file;
+  };
+  std::vector<Entry> entries;
+  for (const auto& file : pedalsDir().findChildFiles(
+           juce::File::findFiles | juce::File::ignoreHiddenFiles, true)) {
+    const auto extension = file.getFileExtension().toLowerCase();
+    if ((extension.isNotEmpty() && extension != ".jsfx") || file.getSize() > kMaxPedalFileBytes)
+      continue;
+    const auto text = file.loadFileAsString();
+    if (PedalEngine::looksLikeJsfx(text))
+      entries.push_back({PedalEngine::readInfo(text), file});
+  }
+  std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+    return a.info.name.compareNatural(b.info.name) < 0;
+  });
+  juce::Array<juce::var> out;
+  for (const auto& entry : entries) {
+    juce::DynamicObject::Ptr item = new juce::DynamicObject();
+    item->setProperty("name", entry.info.name);
+    item->setProperty("path", entry.file.getFullPathName());
+    if (entry.info.colour.isNotEmpty())
+      item->setProperty("color", entry.info.colour);
+    out.add(juce::var(item.get()));
+  }
+  return out;
+}
+
+juce::var TONE3000Processor::loadLocalPedal(const juce::File& source,
+                                            const std::string& targetInsertId) {
+  juce::MemoryOutputStream bytes;
+  juce::FileInputStream in(source);
+  if (!in.openedOk() || bytes.writeFromInputStream(in, -1) <= 0)
+    return localToneError(source.getFileName(), "Couldn't read the file");
+  const PedalInfo info = PedalEngine::readInfo(bytes.toUTF8());
+  const juce::String title = info.name.isNotEmpty() ? info.name : source.getFileNameWithoutExtension();
+  juce::String error;
+  const juce::var model = stashLocalBytes(title + ".jsfx", bytes, error);
+  if (!model.isObject())
+    return localToneError(title, error);
+  return finishLocalToneLoad(title, {model}, {}, 1, targetInsertId, {}, info.colour,
+                             stashLocalArtwork(encodePedalArtwork(source)));
 }
 
 juce::var TONE3000Processor::loadLocalToneUrls(const juce::Array<juce::URL>& sources,
@@ -626,7 +702,9 @@ juce::var TONE3000Processor::finishLocalToneLoad(const juce::String& title,
                                                  const juce::Array<juce::var>& stashedModels,
                                                  const juce::String& firstError, int fileCount,
                                                  const std::string& targetInsertId,
-                                                 const juce::File& folder) {
+                                                 const juce::File& folder,
+                                                 const juce::String& pedalColour,
+                                                 const juce::String& pedalArtwork) {
   // Identical bytes under two names would collide on the content-derived
   // id (cache key, picker selection); the first name wins.
   juce::Array<juce::var> models;
@@ -644,13 +722,16 @@ juce::var TONE3000Processor::finishLocalToneLoad(const juce::String& title,
 
   // Every model in a local tone shares one format (folder loads keep only
   // the majority extension); the first stash URL names it.
-  const bool isNam = models.getReference(0)["model_url"].toString().endsWithIgnoreCase(".nam");
+  const juce::String firstUrl = models.getReference(0)["model_url"].toString();
+  const char* format = firstUrl.endsWithIgnoreCase(".nam")    ? "nam"
+                       : firstUrl.endsWithIgnoreCase(".jsfx") ? PedalEngine::kFormat
+                                                              : "ir";
 
   juce::DynamicObject::Ptr tone = new juce::DynamicObject();
   tone->setProperty("id", 0);
   tone->setProperty("local", true);
   tone->setProperty("title", title);
-  tone->setProperty("format", isNam ? "nam" : "ir");
+  tone->setProperty("format", format);
   tone->setProperty("models", models);
 
   // A folder's cover image, as the URL of its stash copy (see
@@ -660,6 +741,12 @@ juce::var TONE3000Processor::finishLocalToneLoad(const juce::String& title,
     if (artwork.isNotEmpty())
       tone->setProperty("local_image", artwork);
   }
+  // A pedal brings its own: the image beside its file, and the colour the
+  // UI draws it in when it has none.
+  if (pedalArtwork.isNotEmpty())
+    tone->setProperty("local_image", pedalArtwork);
+  if (pedalColour.isNotEmpty())
+    tone->setProperty("pedal_color", pedalColour);
 
   // Same catalog `gear` field a TONE3000 tone carries, inferred from the
   // first file (see stashLocalBytes); the tile draws that gear's glyph
@@ -1024,7 +1111,7 @@ TONE3000Processor::PreparedBlockModel TONE3000Processor::prepareBlockModelOffThr
   }
 
   juce::Logger::writeToLog("[ModelLoader] Preparing " +
-                           juce::String(type == ChainBlockType::NAM ? "NAM" : "IR") + " model: " +
+                           chainBlockTypeToString(type).toUpperCase() + " model: " +
                            filename + " (" + juce::String((juce::int64)modelData.size()) + " bytes)");
 
   const int domainBlockSize = chainDomainBlockSize();
@@ -1101,6 +1188,16 @@ TONE3000Processor::PreparedBlockModel TONE3000Processor::prepareBlockModelOffThr
           (phaseSafe ? " (" + juce::String(phaseCount) + " phase instances)" : "") +
           (voices > 1 ? " (" + juce::String(voices) + " voices)" : ""));
 
+      out.success = true;
+    } else if (type == ChainBlockType::PEDAL) {
+      juce::String error;
+      out.pedalEngine = PedalEngine::create(modelData.data(), modelData.size(), error);
+      if (out.pedalEngine == nullptr) {
+        juce::Logger::writeToLog("[ModelLoader] Pedal '" + filename + "': " + error);
+        return out;
+      }
+      out.preparedSampleRate = chainSampleRate();
+      out.pedalEngine->prepare(out.preparedSampleRate, domainBlockSize);
       out.success = true;
     } else {
       // IRs go through the JUCE convolution/format-reader API, which wants a
@@ -1260,6 +1357,7 @@ TONE3000Processor::PreparedBlockModel TONE3000Processor::prepareBlockModelOffThr
                              "': " + e.what());
     out.success = false;
     out.namEngine.reset();
+    out.pedalEngine.reset();
     out.convolverMono.reset();
     out.convolverStereo.reset();
     out.irTailMono.reset();
@@ -1284,7 +1382,8 @@ void TONE3000Processor::requestSwapFadeAndWait(const std::string& blockId, bool 
     // Nothing audible to fade: fresh block, failed/unloaded block, powered
     // off, or no engine yet. The change can splice in directly.
     const bool audible = block->loaded && block->enabled &&
-                         (block->namEngine != nullptr || block->convolverMono != nullptr);
+                         (block->namEngine != nullptr || block->convolverMono != nullptr ||
+                          block->pedalEngine != nullptr);
     if (!audible)
       return;
     block->swapMuteWet.store(muteWetOnly);
@@ -1499,6 +1598,10 @@ void TONE3000Processor::applyPreparedModelToChainBlock(ChainBlock& block, ChainB
                              juce::String(requiredBlockSize) + "); re-preparing");
     prepared.namEngine->prepare(requiredBlockSize);
   }
+  // Pedals also hold the chain rate, which an oversampling change moves.
+  if (prepared.pedalEngine != nullptr && (prepared.preparedBlockSize < requiredBlockSize ||
+                                          prepared.preparedSampleRate != chainSampleRate()))
+    prepared.pedalEngine->prepare(chainSampleRate(), requiredBlockSize);
   // Convolvers track the capped base block (irConvolverBlockSizeFor). Unlike
   // NAM, a *shrink* matters too: a load that ran before prepareToPlay saw the
   // 4096 default and built a 256-partition engine, which on a host that then
@@ -1523,8 +1626,28 @@ void TONE3000Processor::applyPreparedModelToChainBlock(ChainBlock& block, ChainB
   // `prepared`, and the caller destroys them after releasing chainMutex;
   // NAM graph / convolution teardown must never run while the audio thread
   // can be blocked on the lock.
-  if (newType == ChainBlockType::NAM && prepared.namEngine != nullptr) {
+  if (newType == ChainBlockType::PEDAL && prepared.pedalEngine != nullptr) {
+    block.type = newType;
+    std::swap(block.pedalEngine, prepared.pedalEngine);
+    std::swap(block.namEngine, prepared.namEngine);  // null in, any old engine out
+    std::swap(block.convolverMono, prepared.convolverMono);
+    std::swap(block.convolverStereo, prepared.convolverStereo);
+    std::swap(block.irTailMono, prepared.irTailMono);
+    std::swap(block.irTailStereo, prepared.irTailStereo);
+    block.irNumChannels = 1;
+    block.irLengthBaseSamples = 0;
+    block.irIsLong = false;
+    block.applyPedalValues();
+    // A delay or reverb puts out its tail alone and says how much of it a
+    // fresh block should blend in (the file's //t3k: line).
+    if (block.applyDefaultMixOnLoad)
+      block.mixNormalized = block.pedalEngine->info().defaultMix;
+    block.loaded = true;
+    block.loadFailed = false;
+
+  } else if (newType == ChainBlockType::NAM && prepared.namEngine != nullptr) {
     block.type = newType;  // may differ while a tone swap was in flight
+    std::swap(block.pedalEngine, prepared.pedalEngine);
     std::swap(block.namEngine, prepared.namEngine);            // new engine in, old out
     std::swap(block.convolverMono, prepared.convolverMono);    // null in, any old IR out
     std::swap(block.convolverStereo, prepared.convolverStereo);
@@ -1538,6 +1661,10 @@ void TONE3000Processor::applyPreparedModelToChainBlock(ChainBlock& block, ChainB
     // was downloading/preparing (a no-op retier when it didn't).
     block.namEngine->setSlimmableSize(block.namSlimSize);
 
+    // Only armed here by a swap out of a pedal (see retoneBlock).
+    if (block.applyDefaultMixOnLoad)
+      block.mixNormalized = 1.0f;
+
     block.namNormalizationSmoother.reset(chainSampleRate(), 0.05f);
     block.namNormalizationSmoother.setCurrentAndTargetValue(1.0f);
     block.loaded = true;
@@ -1545,6 +1672,7 @@ void TONE3000Processor::applyPreparedModelToChainBlock(ChainBlock& block, ChainB
 
   } else if (newType == ChainBlockType::IR && prepared.convolverMono != nullptr) {
     block.type = newType;
+    std::swap(block.pedalEngine, prepared.pedalEngine);
     std::swap(block.namEngine, prepared.namEngine);            // null in, any old NAM out
     std::swap(block.convolverMono, prepared.convolverMono);
     std::swap(block.convolverStereo, prepared.convolverStereo);

@@ -13,13 +13,15 @@
 #include "ChainOversampler.h"
 #include "IrTail.h"
 #include "NamEngine.h"
+#include "PedalEngine.h"
 
 // Chain block types
-enum class ChainBlockType { NAM, IR, INSERT };
+enum class ChainBlockType { NAM, IR, PEDAL, INSERT };
 
 inline juce::String chainBlockTypeToString(ChainBlockType type) {
   switch (type) {
     case ChainBlockType::NAM: return "nam";
+    case ChainBlockType::PEDAL: return PedalEngine::kFormat;
     case ChainBlockType::INSERT: return "insert";
     case ChainBlockType::IR: break;
   }
@@ -28,8 +30,27 @@ inline juce::String chainBlockTypeToString(ChainBlockType type) {
 
 inline ChainBlockType chainBlockTypeFromString(const juce::String& s) {
   if (s == "nam") return ChainBlockType::NAM;
+  if (s == PedalEngine::kFormat) return ChainBlockType::PEDAL;
   if (s == "insert") return ChainBlockType::INSERT;
   return ChainBlockType::IR;
+}
+
+// The engine a tone's `format` asks for. Anything unknown is an IR.
+inline ChainBlockType chainBlockTypeForFormat(const juce::String& format) {
+  if (format.equalsIgnoreCase("nam")) return ChainBlockType::NAM;
+  if (format.equalsIgnoreCase(PedalEngine::kFormat)) return ChainBlockType::PEDAL;
+  return ChainBlockType::IR;
+}
+
+// The file suffix of a model this type loads (log lines, mostly).
+inline const char* modelFileSuffix(ChainBlockType type) {
+  switch (type) {
+    case ChainBlockType::NAM: return ".nam";
+    case ChainBlockType::PEDAL: return ".jsfx";
+    case ChainBlockType::IR:
+    case ChainBlockType::INSERT: break;
+  }
+  return ".wav";
 }
 
 // The lanes of the chain, in signal order: Head, then Left and Right side by
@@ -289,6 +310,22 @@ struct ChainBlock {
   bool irIsLong{false};
   juce::LinearSmoothedValue<float> irNormalizationSmoother;
   float irNormalizationGainLinear{1.0f};
+
+  // Pedal-specific processing: a JSFX effect with controls of its own (see
+  // PedalEngine.h). `pedalValues` holds the controls the user has moved, by
+  // slider id and in real units; the rest sit at the file's defaults. It
+  // lives here and not in the engine because it outlives it: state restores
+  // and undo set it before the engine is built.
+  std::unique_ptr<PedalEngine> pedalEngine;
+  std::map<juce::String, double> pedalValues;
+
+  void applyPedalValues() {
+    if (pedalEngine == nullptr)
+      return;
+    pedalEngine->resetParamsToDefault();
+    for (const auto& [id, value] : pedalValues)
+      pedalEngine->setParam(pedalEngine->paramIndex(id), value);
+  }
 
   // Per-block loudness normalization toggle, NAM only (off = the capture's
   // true level, which is real information; IR normalization is always on

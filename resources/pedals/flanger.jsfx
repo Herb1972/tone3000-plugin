@@ -1,0 +1,75 @@
+desc:Flanger
+//t3k: mix=100 color=#b5533f
+//tags: modulation flanger
+//
+// The input summed with a copy a few milliseconds late, the delay swept by an
+// LFO: a comb whose notches move. Feedback sharpens them, negative feedback
+// hollows them out. Depth is relative to the delay, so the sweep never
+// crosses zero.
+//
+// Outputs input plus copy. In TONE3000 thin it with the block's Mix, in
+// REAPER with the FX wet knob.
+
+slider1:0.3<0.05,10,0.01:log>Rate (Hz)
+slider2:50<0,100,1>Depth (%)
+slider3:1.5<0.1,10,0.01:log>Delay (ms)
+slider4:25<-95,95,1>Feedback (%)
+slider5:0<0,180,1>Spread (°)
+slider6:0<0,1,1{Sine,Triangle}>LFO Shape
+
+in_pin:left input
+in_pin:right input
+out_pin:left output
+out_pin:right output
+
+options:maxmem=65536 prealloc=*
+
+@init
+len = 64;
+while (len < srate * 0.021 + 8) ( len *= 2; );
+mask = len - 1;
+bufL = 0;
+bufR = len;
+memset(bufL, 0, 2 * len);
+w = 0;
+phase = 0;
+started = 0;
+glide = 1 - exp(-1 / (0.02 * srate));
+
+// 4-point (Catmull-Rom) read; the newest sample in the line is 1 behind.
+function tap(buf, d) local(n, f, y0, y1, y2, y3) (
+  d = max(d, 1);
+  n = d | 0;
+  f = d - n;
+  y0 = buf[(w - n) & mask];
+  y1 = buf[(w - n - 1) & mask];
+  y2 = buf[(w - n - 2) & mask];
+  y3 = buf[(w - n - 3) & mask];
+  (((0.5 * (y3 - y0) + 1.5 * (y1 - y2)) * f + y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3) * f
+    + 0.5 * (y2 - y0)) * f + y1;
+);
+function lfo(p) (
+  triangle ? asin(sin(p)) * 2 / $pi : sin(p);
+);
+
+@slider
+phaseStep = 2 * $pi * slider1 / srate;
+centreTo = slider3 * 0.001 * srate;
+depthTo = slider2 * 0.01 * (slider3 - 0.1) * 0.001 * srate;
+feedback = slider4 * 0.01;
+spread = slider5 * $pi / 180;
+triangle = slider6 > 0.5;
+!started ? ( centre = centreTo; depth = depthTo; started = 1; );
+
+@sample
+centre += glide * (centreTo - centre);
+depth += glide * (depthTo - depth);
+dL = tap(bufL, centre + depth * lfo(phase));
+dR = tap(bufR, centre + depth * lfo(phase + spread));
+bufL[w] = spl0 + feedback * dL;
+bufR[w] = spl1 + feedback * dR;
+w = (w + 1) & mask;
+spl0 = 0.5 * (spl0 + dL);
+spl1 = 0.5 * (spl1 + dR);
+phase += phaseStep;
+phase >= 2 * $pi ? phase -= 2 * $pi;

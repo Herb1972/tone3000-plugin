@@ -111,7 +111,7 @@ ChainBlockType toneEngineType(const juce::var& toneVar, ChainBlockType fallback)
     format = obj->getProperty("platform").toString().toLowerCase();
   if (format.isEmpty())
     return fallback;
-  return format == "nam" ? ChainBlockType::NAM : ChainBlockType::IR;
+  return chainBlockTypeForFormat(format);
 }
 
 }  // namespace
@@ -149,7 +149,7 @@ TONE3000Processor::ParsedTone TONE3000Processor::parseToneForLoading(
   out.firstModelId = firstModel->getProperty("id");
   out.modelUrl = firstModel->getProperty("model_url").toString();
   out.modelName = firstModel->getProperty("name").toString();
-  out.type = (format == "nam") ? ChainBlockType::NAM : ChainBlockType::IR;
+  out.type = chainBlockTypeForFormat(format);
 
   // Store only the model being loaded; native persists just the active
   // model; the catalog stays on the API. Local tones are the exception:
@@ -227,6 +227,9 @@ juce::var TONE3000Processor::makeToneSummary(const juce::var& toneVar) {
   if (const juce::File artwork = localArtworkFile(tone->getProperty("local_image").toString());
       artwork != juce::File())
     out->setProperty("local_image", juce::URL(artwork).toString(false));
+  // A pedal's face colour (see PedalInfo::colour).
+  if (tone->hasProperty("pedal_color"))
+    out->setProperty("pedal_color", tone->getProperty("pedal_color"));
 
   if (auto* user = tone->getProperty("user").getDynamicObject()) {
     juce::DynamicObject::Ptr u = new juce::DynamicObject();
@@ -303,6 +306,12 @@ void TONE3000Processor::queueToneLoad(const std::string& blockId, int modelId,
 // the new type); `modelLoading` drives the UI's loading state meanwhile.
 // The caller queues the load.
 void TONE3000Processor::retoneBlock(ChainBlock& block, const ParsedTone& parsed) {
+  // Slider ids mean something else in every pedal, and a Mix set for an amp
+  // (100%) drowns the signal under a reverb that puts out its tail alone:
+  // a swap into or out of a pedal starts both over.
+  if (block.type == ChainBlockType::PEDAL || parsed.type == ChainBlockType::PEDAL)
+    block.applyDefaultMixOnLoad = true;
+  block.pedalValues.clear();
   setToneOnBlock(block, parsed.toneId, parsed.toneJson, parsed.toneVar);
   block.activeModelId = parsed.firstModelId;
   block.modelLoading = true;
@@ -647,6 +656,11 @@ bool TONE3000Processor::cancelAudition() {
       setToneOnBlock(*block, own.toneId, own.toneJson, own.toneVar);
       block->activeModelId = own.activeModelId;
       block->modelCache = std::move(own.modelCache);
+      // What retoneBlock started over for the audition's sake.
+      block->pedalValues = std::move(own.pedalValues);
+      if (block->type == ChainBlockType::PEDAL || own.type == ChainBlockType::PEDAL)
+        block->mixNormalized = own.mixNormalized;
+      block->applyDefaultMixOnLoad = false;
       block->loadFailed = false;
       block->modelLoading = true;
       queueActiveModelLoad(*block);  // cache-first: the bytes came back with it
@@ -988,7 +1002,7 @@ void TONE3000Processor::loadToneInBackground(const std::string& blockId, int fir
   }
 
   const juce::String filename =
-      modelName + (type == ChainBlockType::NAM ? ".nam" : ".wav");
+      modelName + modelFileSuffix(type);
 
   double namSlimSize = 0.0;
   {
@@ -1100,7 +1114,7 @@ void TONE3000Processor::switchModelInBackground(const std::string& blockId, int 
   }
 
   const juce::String filename =
-      modelName + (blockTypeForPrepare == ChainBlockType::NAM ? ".nam" : ".wav");
+      modelName + modelFileSuffix(blockTypeForPrepare);
 
   PreparedBlockModel prepared =
       prepareBlockModelOffThread(blockTypeForPrepare, modelData, filename, namSlimSize);
@@ -1160,6 +1174,34 @@ juce::uint32 TONE3000Processor::getCurrentChainRevision() const {
   return chainRevision.load();
 }
 
+namespace {
+
+// A pedal's controls as the UI draws them: the file's own table plus the
+// live values. Real units; the UI maps them to knob travel.
+juce::var pedalToVar(const PedalEngine& pedal) {
+  juce::Array<juce::var> out;
+  for (size_t i = 0; i < pedal.params().size(); ++i) {
+    const auto& p = pedal.params()[i];
+    juce::DynamicObject::Ptr item = new juce::DynamicObject();
+    item->setProperty("id", p.id);
+    item->setProperty("label", p.label);
+    item->setProperty("unit", p.unit);
+    item->setProperty("min", p.min);
+    item->setProperty("max", p.max);
+    item->setProperty("default", p.def);
+    item->setProperty("step", p.step);
+    item->setProperty("shape", p.shape);
+    item->setProperty("modifier", p.modifier);
+    if (!p.choices.isEmpty())
+      item->setProperty("choices", p.choices);
+    item->setProperty("value", pedal.getParam(static_cast<int>(i)));
+    out.add(juce::var(item.get()));
+  }
+  return out;
+}
+
+}  // namespace
+
 juce::var TONE3000Processor::getChainState(int knownRevision) const {
   // Per-block copy of everything the payload needs. juce::String and
   // juce::var are refcounted, so a row copy is a handful of pointer bumps.
@@ -1179,6 +1221,7 @@ juce::var TONE3000Processor::getChainState(int knownRevision) const {
     double slimSize = 0.0;
     float inputGain = 0.5f, outputGain = 0.5f, mix = 1.0f;
     juce::var eq;
+    juce::var pedal;
     bool rtFailed = false;
     juce::String irImage;  // loaded IR blocks only
   };
@@ -1259,6 +1302,16 @@ juce::var TONE3000Processor::getChainState(int knownRevision) const {
           row.irImage = irImageOf(*block, i < lastNamIndex, onChain);
           stereoIr = stereoIr || (block->enabled && row.irImage == "stereo");
         }
+        // A pedal's controls and where they stand. Absent while a swap is in
+        // flight: the engine still playing belongs to the previous tone.
+        if (block->type == ChainBlockType::PEDAL && block->loaded && !block->modelLoading &&
+            block->pedalEngine != nullptr) {
+          row.pedal = pedalToVar(*block->pedalEngine);
+          // Like a stereo IR: on the whole buffer and with no NAM behind it,
+          // a pedal's two sides reach the output.
+          stereoIr = stereoIr || (block->enabled && stereoOut && !onChain && !dualMono &&
+                                  i > lastNamIndex);
+        }
         // NAM calibration metadata off the loaded engine, absent when the
         // model carries none. Non-finite values never ship: the DSP rejects
         // them and JSON (presets) can't carry them.
@@ -1313,7 +1366,7 @@ juce::var TONE3000Processor::getChainState(int knownRevision) const {
     juce::Array<juce::var> chainArray;
     for (const auto& row : rows) {
       if (row.rtFailed)
-        juce::Logger::writeToLog("[NAM] Processing failed for block " + row.id +
+        juce::Logger::writeToLog("[Chain] Processing failed for block " + row.id +
                                  "; block disabled");
 
       juce::DynamicObject::Ptr item = new juce::DynamicObject();
@@ -1367,6 +1420,8 @@ juce::var TONE3000Processor::getChainState(int knownRevision) const {
       params->setProperty("outputGain", row.outputGain);
       params->setProperty("mix", row.mix);
       params->setProperty("eq", row.eq);
+      if (!row.pedal.isVoid())
+        params->setProperty("pedal", row.pedal);
       item->setProperty("params", juce::var(params.get()));
 
       chainArray.add(juce::var(item.get()));
@@ -1743,7 +1798,14 @@ bool TONE3000Processor::setBlockParam(const std::string& blockId, const juce::St
     return false;
 
   // Validate before recording history, so failed calls never leave an entry.
-  const bool isContinuous = param == "inputGain" || param == "outputGain" || param == "mix";
+  // "sliderN" is a pedal's own control, in real units (see PedalEngine.h).
+  // During a swap the engine is still the previous tone's, so nothing takes.
+  const int pedalParam = block->type == ChainBlockType::PEDAL && block->pedalEngine != nullptr &&
+                                 !block->modelLoading && std::isfinite(value)
+                             ? block->pedalEngine->paramIndex(param)
+                             : -1;
+  const bool isContinuous =
+      param == "inputGain" || param == "outputGain" || param == "mix" || pedalParam >= 0;
   const bool isKnown = isContinuous || param == "enabled" || param == "normalize";
   if (!isKnown) {
     DBG("setBlockParam: unknown param: " << param);
@@ -1764,6 +1826,9 @@ bool TONE3000Processor::setBlockParam(const std::string& blockId, const juce::St
     block->outputGainNormalized = juce::jlimit(0.0f, 1.0f, static_cast<float>(value));
   } else if (param == "mix") {
     block->mixNormalized = juce::jlimit(0.0f, 1.0f, static_cast<float>(value));
+  } else if (pedalParam >= 0) {
+    block->pedalEngine->setParam(pedalParam, value);
+    block->pedalValues[param] = block->pedalEngine->getParam(pedalParam);  // clamped
   }
 
   // Continuous drags settle into one bump after the gesture ends; discrete

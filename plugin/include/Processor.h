@@ -111,6 +111,12 @@ public:
   // name. Same return contract as loadLocalTone.
   juce::var loadLocalTonePath(const juce::File& source, const std::string& targetInsertId = {});
 
+  /** The pedals (JSFX effects, see PedalEngine.h) in the user's library, the
+      "Pedals" folder in the app data folder: [{ name, path[, color] }] by
+      name. A pick loads through loadLocalTonePath like any local file. */
+  static juce::var listPedals();
+  static juce::File pedalsDir();
+
   /** URL sibling of loadLocalTonePath, for the iOS document picker.
       Files chosen from the Files app live outside the app sandbox and are
       readable only through the security scope JUCE's FileChooser bookmarked,
@@ -646,7 +652,12 @@ private:
   juce::var finishLocalToneLoad(const juce::String& title,
                                 const juce::Array<juce::var>& stashedModels,
                                 const juce::String& firstError, int fileCount,
-                                const std::string& targetInsertId, const juce::File& folder = {});
+                                const std::string& targetInsertId, const juce::File& folder = {},
+                                const juce::String& pedalColour = {},
+                                const juce::String& pedalArtwork = {});
+  // loadLocalTonePath for a JSFX file: titled by its desc: line, with the
+  // image beside it as artwork.
+  juce::var loadLocalPedal(const juce::File& source, const std::string& targetInsertId);
 
   /** Largest frame count the chain stage can see per boundary callback at the
       base rate: the host max block size converted to 48 kHz frames (and never
@@ -690,6 +701,9 @@ private:
     int preparedIrBlockSize = 0;
 
     std::unique_ptr<NamEngine> namEngine;
+
+    std::unique_ptr<PedalEngine> pedalEngine;
+    double preparedSampleRate = 0.0;  // the chain rate a pedal was prepared for
 
     std::unique_ptr<juce::dsp::Convolution> convolverMono;
     std::unique_ptr<juce::dsp::Convolution> convolverStereo;

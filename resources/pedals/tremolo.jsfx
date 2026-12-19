@@ -1,0 +1,34 @@
+desc:Tremolo
+//t3k: mix=100 color=#4f8f4a
+//tags: modulation tremolo
+//
+// The volume, swung by a sine. It starts at full level and dips by Depth.
+// Spread offsets the right channel's swing; at 180 the signal pans from side
+// to side.
+
+slider1:4<0.1,14,0.01:log>Rate (Hz)
+slider2:50<0,100,1>Depth (%)
+slider3:0<0,180,1>Spread (°)
+
+in_pin:left input
+in_pin:right input
+out_pin:left output
+out_pin:right output
+
+@init
+phase = 0;
+started = 0;
+glide = 1 - exp(-1 / (0.02 * srate));
+
+@slider
+phaseStep = 2 * $pi * slider1 / srate;
+depthTo = slider2 * 0.01;
+spread = slider3 * $pi / 180;
+!started ? ( depth = depthTo; started = 1; );
+
+@sample
+depth += glide * (depthTo - depth);
+spl0 *= 1 - depth * 0.5 * (1 - cos(phase));
+spl1 *= 1 - depth * 0.5 * (1 - cos(phase + spread));
+phase += phaseStep;
+phase >= 2 * $pi ? phase -= 2 * $pi;
