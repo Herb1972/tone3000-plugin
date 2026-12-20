@@ -22,7 +22,7 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 - `v0.0.14-pedale` — **ausgecheckt, Herbs Starter** (Leiste, seit 2026-12-20): `v0.0.14-stall-recover` +
   Pedal-Blöcke (Format `jsfx`, gerechnet von ysfx v0.0.47). Kern:
   `PedalEngine`, `ui/model/PedalControl`, `PedalPanel`, `PedalFace`,
-  `PedalShelf`; in Upstream-Dateien nur Haken. Installiert als
+  `PedalShelf`, `PedalPresets` (Presets je Pedal); in Upstream-Dateien nur Haken. Installiert als
   `~/.local/bin/TONE3000-entstoert`, Pedale in
   `~/.config/TONE3000/Pedals/`. Sicherung: `~/tone3000-backup-vor-pedalen-2026-12-20/`.
   Referenz für den Nulltest: `test/reference/effects/`.
@@ -69,6 +69,8 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
 `~/.config/TONE3000/Presets/Factory/`. Braucht `libjack-jackd2-dev` (JACK-Backend seit v0.0.8).
 
 ## Blocker
+- **Branch `v0.0.14-pedale` liegt nur auf dem P720** (Repo nicht im
+  Server-Abgleich, nicht auf GitHub). Sicherungsweg mit Herb klären.
 - **Hänger bei Puffer 128** (256 ist Herb beim Rhythmusspiel zu träge):
   nach einem Xrun erholt sich JUCEs ALSA-Schleife nicht (kein Echtzeit-
   Thread, `stop_threshold = boundary`), Stottern im 2-s-Takt. Am 28.11.
@@ -88,31 +90,19 @@ Installieren **von Hand** (nicht `script/installer/linux/install.sh`, das
   gitignored, nie committen; wird beim CMake-Configure eingelesen).
 - `./script/validate-plugin.sh` läuft nicht: Validatoren (pluginval etc.) fehlen.
 
-## Arbeitsregel: so bauen, als ginge es upstream
-- **Sprache:** Code, Kommentare, Commits, PR-Texte Englisch (Ausnahme zur
-  globalen Regel; Meta-Commits wie diese Datei deutsch).
-- **Kommentarstil** wie `plugin/include/NoiseGate.h`: dicht, das *Warum*.
-  Vorbild und bewusste Abweichungen im Kopfkommentar nennen.
-- **Formatierung:** `.clang-format` (nicht installiert; 100 Spalten von
-  Hand halten), `ui/.prettierrc` + `npm run lint`.
-- **Commits:** `type(scope): summary (#issue)`. **Ein Block = ein Thema.**
-- **PR-Template:** klein halten; DSP → `./script/test-dsp.sh`, Test im
-  selben Commit; UI → `npm run lint && npm run build`; Processor/Editor →
-  `./script/validate-plugin.sh`; Zustandsformat nur mit Bump von
-  `kStateSchemaVersion`.
-- **Upstream-Klima:** keine KI-Regel, werkzeuggestützte PRs werden gemergt;
-  Maintainer kürzt Umfang, größere UI-Ideen gehen über seinen Designer.
+## Arbeitsregel
+Bauen, als ginge es upstream: Code, Kommentare und Feature-Commits Englisch,
+Meta-Commits Deutsch. Stil, Commits, PRs: `docs/arbeitsregeln-upstream.md`.
 
 ## Upstream-Stand (geprüft 2026-12-19)
 v0.0.14 vom 15.12.: Hallfahnen im eigenen Thread (#310/#321, schloss #246),
 schnellere A2-Engine, lückenloser Preset-Wechsel, Preset-ZIP-Sicherung.
 
 ## Nächste Schritte
-0. Herb testet die Pedal-Version (Klang, Regelbereiche, Puffer 128). Nach Ok:
-   Plugins für Reaper bauen, P500.
-1. Herb spielt 0.0.14 (Puffer 128, Hall-Presets, Preset-Wechsel); danach
+1. Herb hört die Pedal-Version genau an (Klang, Regelbereiche, Pedal-Presets,
+   Puffer 128, Preset-Wechsel); danach
    `grep "stream stalled" ~/.config/TONE3000/TONE3000.log` (nicht `stall`: trifft „installed"). Gut:
-   Plugins nachziehen, dann P500 (wartet auf Herb).
+   Plugins für Reaper nachziehen, dann P500 (wartet auf Herb).
 2. Hält der Patch: Issue-Entwurf (NAM-GUI-Doku) um Patch und Messung
    ergänzen, mit Herbs Ok posten.
 3. Presets installieren (`tone3000-presets/top20.py --install`) nach Ok.
