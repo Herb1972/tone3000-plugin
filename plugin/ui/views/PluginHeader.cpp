@@ -51,6 +51,14 @@ PluginHeader::PluginHeader(Services& services)
   };
   tools_.addAndMakeVisible(tuner_);
 
+  // Local: opens the Jazz-Looper (LooperLauncher.h).
+  if (looper::available()) {
+    looper_.setHelpText("Jazz-Looper: play over drum loops from your songs");
+    looper_.setActive(true);
+    looper_.onClick = [] { looper::launch(); };
+    tools_.addAndMakeVisible(looper_);
+  }
+
   undo_.setHelpText(help::text(help::Key::undo));
   undo_.onClick = [this] {
     if (onUndo) onUndo();
@@ -146,6 +154,7 @@ void PluginHeader::resized() {
   x = place(redo_, x) - kPairGap;
   x = place(undo_, x) - kGroupGap;
   x = place(tuner_, x) - kGroupGap;
+  if (looper_.isVisible()) x = place(looper_, x) - kGroupGap;
   x = place(stereo_, x) - kGroupGap;
   tools_.fitToChildren();
   place(presetBar_, x);

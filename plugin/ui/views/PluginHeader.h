@@ -5,6 +5,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "AccountMenu.h"
+#include "LooperLauncher.h"
 #include "PresetBar.h"
 #include "StereoModeToggle.h"
 #include "core/Design.h"
@@ -49,6 +50,7 @@ private:
   PresetBar presetBar_;
   StereoModeToggle stereo_;
   IconButton tuner_;
+  IconButton looper_{looper::kIcon, 28, 18};  // local: Jazz-Looper
   IconButton undo_{Icon::Undo2, 28};
   IconButton redo_{Icon::Redo2, 28};
   AccountMenu account_;
