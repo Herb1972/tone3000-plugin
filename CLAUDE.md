@@ -1,6 +1,6 @@
 # tone3000-plugin — Arbeitsklon (Fremdprojekt)
 
-Status: aktiv · Stand: 2026-12-20 · Herbs Starter in der Leiste: `v0.0.14-pedale`, Puffer 128
+Status: aktiv · Stand: 2026-12-20 · Herbs Starter in der Leiste: `v0.0.14-pedale` (mit Looper-Knopf), Puffer 128
 
 ## Richtung seit 2026-11-08
 **Seit 2026-12-19 wieder Effekte, nur für Herb** (kein Upstream, kein
@@ -19,6 +19,7 @@ gh-Login Herb1972). Effekt-Recherche (ruht) in NAM-GUI:
 `docs/tone3000-effekte-konzept.md`, `docs/effekte-inventar.md`.
 
 ## Branches
+**Lokale Ergänzungen und wie man sie in ein neues Release bringt: `docs/lokale-ergaenzungen.md`.**
 - `v0.0.14-pedale` — **ausgecheckt, Herbs Starter** (Leiste, seit 2026-12-20): `v0.0.14-stall-recover` +
   Pedal-Blöcke (Format `jsfx`, gerechnet von ysfx v0.0.47). Kern:
   `PedalEngine`, `ui/model/PedalControl`, `PedalPanel`, `PedalFace`,
