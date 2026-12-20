@@ -19,3 +19,8 @@ Stand: 2026-12-20. Herbs Starter `~/.local/bin/TONE3000-entstoert` enthält alle
 ## Looper-Knopf
 Erscheint nur in der Standalone und nur, wenn `~/.local/bin/jazz-looper` existiert. Startet den Looper losgelöst
 (`setsid`), er läuft weiter, wenn TONE3000 schließt. Projekt: `~/projekte/jazz-looper`.
+
+## Andere Maschine (P500)
+Der Zweig `v0.0.14-pedale` liegt auf Herbs Fork (`fork`, GitHub), nicht im Server-Abgleich.
+Auf einer anderen Maschine: `git fetch fork && git switch v0.0.14-pedale`, dann bauen wie oben.
+Nach neuen Commits hier `git push fork` nicht vergessen.
